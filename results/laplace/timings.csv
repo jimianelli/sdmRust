@@ -1,0 +1,109 @@
+"case","engine","phase","trial","observations","vertices","random_effects","seconds"
+"Gaussian, 188 mesh vertices","Shared Rust","optimization",1,969,188,188,0.0375
+"Gaussian, 188 mesh vertices","sdmTMB","optimization",1,969,188,188,0.0625
+"Gaussian, 188 mesh vertices","Specialized Rust","optimization",1,969,188,188,0.00749999999999995
+"Gaussian, 188 mesh vertices","sdmTMB","optimization",2,969,188,188,0.062
+"Gaussian, 188 mesh vertices","Specialized Rust","optimization",2,969,188,188,0.00725000000000009
+"Gaussian, 188 mesh vertices","Shared Rust","optimization",2,969,188,188,0.0335000000000001
+"Gaussian, 188 mesh vertices","Specialized Rust","optimization",3,969,188,188,0.00700000000000001
+"Gaussian, 188 mesh vertices","Shared Rust","optimization",3,969,188,188,0.033
+"Gaussian, 188 mesh vertices","sdmTMB","optimization",3,969,188,188,0.0635
+"Gaussian, 188 mesh vertices","Shared Rust","optimization",4,969,188,188,0.03325
+"Gaussian, 188 mesh vertices","sdmTMB","optimization",4,969,188,188,0.0615
+"Gaussian, 188 mesh vertices","Specialized Rust","optimization",4,969,188,188,0.00700000000000001
+"Gaussian, 188 mesh vertices","sdmTMB","optimization",5,969,188,188,0.0640000000000001
+"Gaussian, 188 mesh vertices","Specialized Rust","optimization",5,969,188,188,0.0069999999999999
+"Gaussian, 188 mesh vertices","Shared Rust","optimization",5,969,188,188,0.0330000000000001
+"Gaussian, 188 mesh vertices","Shared Rust","objective + gradient",1,969,188,188,0.000828571428571426
+"Gaussian, 188 mesh vertices","sdmTMB","objective + gradient",1,969,188,188,0.00174285714285714
+"Gaussian, 188 mesh vertices","Specialized Rust","objective + gradient",1,969,188,188,0.000185714285714297
+"Gaussian, 188 mesh vertices","sdmTMB","objective + gradient",2,969,188,188,0.00178571428571429
+"Gaussian, 188 mesh vertices","Specialized Rust","objective + gradient",2,969,188,188,0.000171428571428578
+"Gaussian, 188 mesh vertices","Shared Rust","objective + gradient",2,969,188,188,0.000828571428571426
+"Gaussian, 188 mesh vertices","Specialized Rust","objective + gradient",3,969,188,188,0.000171428571428578
+"Gaussian, 188 mesh vertices","Shared Rust","objective + gradient",3,969,188,188,0.000842857142857145
+"Gaussian, 188 mesh vertices","sdmTMB","objective + gradient",3,969,188,188,0.00175714285714286
+"Gaussian, 188 mesh vertices","Shared Rust","objective + gradient",4,969,188,188,0.000828571428571426
+"Gaussian, 188 mesh vertices","sdmTMB","objective + gradient",4,969,188,188,0.00177142857142858
+"Gaussian, 188 mesh vertices","Specialized Rust","objective + gradient",4,969,188,188,0.000171428571428565
+"Gaussian, 188 mesh vertices","sdmTMB","objective + gradient",5,969,188,188,0.00174285714285714
+"Gaussian, 188 mesh vertices","Specialized Rust","objective + gradient",5,969,188,188,0.000171428571428565
+"Gaussian, 188 mesh vertices","Shared Rust","objective + gradient",5,969,188,188,0.00081428571428572
+"Gaussian, 188 mesh vertices","Specialized Rust","objective + gradient",6,969,188,188,0.000185714285714284
+"Gaussian, 188 mesh vertices","Shared Rust","objective + gradient",6,969,188,188,0.000828571428571426
+"Gaussian, 188 mesh vertices","sdmTMB","objective + gradient",6,969,188,188,0.00174285714285714
+"Gaussian, 188 mesh vertices","Shared Rust","objective + gradient",7,969,188,188,0.000842857142857145
+"Gaussian, 188 mesh vertices","sdmTMB","objective + gradient",7,969,188,188,0.00174285714285714
+"Gaussian, 188 mesh vertices","Specialized Rust","objective + gradient",7,969,188,188,0.000157142857142859
+"Tweedie, 76 mesh vertices","Shared Rust","optimization",1,969,76,84,0.18
+"Tweedie, 76 mesh vertices","sdmTMB","optimization",1,969,76,84,0.286
+"Tweedie, 76 mesh vertices","Original Rust","optimization",1,969,76,84,0.15
+"Tweedie, 76 mesh vertices","sdmTMB","optimization",2,969,76,84,0.506
+"Tweedie, 76 mesh vertices","Original Rust","optimization",2,969,76,84,0.154
+"Tweedie, 76 mesh vertices","Shared Rust","optimization",2,969,76,84,0.182
+"Tweedie, 76 mesh vertices","Original Rust","optimization",3,969,76,84,0.151
+"Tweedie, 76 mesh vertices","Shared Rust","optimization",3,969,76,84,0.181000000000001
+"Tweedie, 76 mesh vertices","sdmTMB","optimization",3,969,76,84,0.501999999999999
+"Tweedie, 76 mesh vertices","Shared Rust","optimization",4,969,76,84,0.176
+"Tweedie, 76 mesh vertices","sdmTMB","optimization",4,969,76,84,0.504
+"Tweedie, 76 mesh vertices","Original Rust","optimization",4,969,76,84,0.152000000000001
+"Tweedie, 76 mesh vertices","sdmTMB","optimization",5,969,76,84,0.510000000000002
+"Tweedie, 76 mesh vertices","Original Rust","optimization",5,969,76,84,0.152000000000001
+"Tweedie, 76 mesh vertices","Shared Rust","optimization",5,969,76,84,0.177
+"Tweedie, 76 mesh vertices","Shared Rust","objective + gradient",1,969,76,84,0.00289999999999999
+"Tweedie, 76 mesh vertices","sdmTMB","objective + gradient",1,969,76,84,0.0077142857142857
+"Tweedie, 76 mesh vertices","Original Rust","objective + gradient",1,969,76,84,0.00250000000000001
+"Tweedie, 76 mesh vertices","sdmTMB","objective + gradient",2,969,76,84,0.00772857142857143
+"Tweedie, 76 mesh vertices","Original Rust","objective + gradient",2,969,76,84,0.00255714285714286
+"Tweedie, 76 mesh vertices","Shared Rust","objective + gradient",2,969,76,84,0.00288571428571429
+"Tweedie, 76 mesh vertices","Original Rust","objective + gradient",3,969,76,84,0.00252857142857142
+"Tweedie, 76 mesh vertices","Shared Rust","objective + gradient",3,969,76,84,0.00290000000000002
+"Tweedie, 76 mesh vertices","sdmTMB","objective + gradient",3,969,76,84,0.00774285714285717
+"Tweedie, 76 mesh vertices","Shared Rust","objective + gradient",4,969,76,84,0.00289999999999999
+"Tweedie, 76 mesh vertices","sdmTMB","objective + gradient",4,969,76,84,0.00777142857142858
+"Tweedie, 76 mesh vertices","Original Rust","objective + gradient",4,969,76,84,0.00248571428571428
+"Tweedie, 76 mesh vertices","sdmTMB","objective + gradient",5,969,76,84,0.00778571428571431
+"Tweedie, 76 mesh vertices","Original Rust","objective + gradient",5,969,76,84,0.00335714285714285
+"Tweedie, 76 mesh vertices","Shared Rust","objective + gradient",5,969,76,84,0.00287142857142858
+"Tweedie, 76 mesh vertices","Original Rust","objective + gradient",6,969,76,84,0.00250000000000001
+"Tweedie, 76 mesh vertices","Shared Rust","objective + gradient",6,969,76,84,0.00291428571428567
+"Tweedie, 76 mesh vertices","sdmTMB","objective + gradient",6,969,76,84,0.00775714285714285
+"Tweedie, 76 mesh vertices","Shared Rust","objective + gradient",7,969,76,84,0.00291428571428572
+"Tweedie, 76 mesh vertices","sdmTMB","objective + gradient",7,969,76,84,0.00779999999999999
+"Tweedie, 76 mesh vertices","Original Rust","objective + gradient",7,969,76,84,0.00248571428571428
+"Tweedie, 205 mesh vertices","Shared Rust","optimization",1,2143,205,213,0.388999999999999
+"Tweedie, 205 mesh vertices","sdmTMB","optimization",1,2143,205,213,0.527000000000001
+"Tweedie, 205 mesh vertices","Original Rust","optimization",1,2143,205,213,0.349999999999998
+"Tweedie, 205 mesh vertices","sdmTMB","optimization",2,2143,205,213,0.827999999999999
+"Tweedie, 205 mesh vertices","Original Rust","optimization",2,2143,205,213,0.349
+"Tweedie, 205 mesh vertices","Shared Rust","optimization",2,2143,205,213,0.391999999999999
+"Tweedie, 205 mesh vertices","Original Rust","optimization",3,2143,205,213,0.359000000000002
+"Tweedie, 205 mesh vertices","Shared Rust","optimization",3,2143,205,213,0.392999999999997
+"Tweedie, 205 mesh vertices","sdmTMB","optimization",3,2143,205,213,0.833000000000002
+"Tweedie, 205 mesh vertices","Shared Rust","optimization",4,2143,205,213,0.393000000000001
+"Tweedie, 205 mesh vertices","sdmTMB","optimization",4,2143,205,213,0.831
+"Tweedie, 205 mesh vertices","Original Rust","optimization",4,2143,205,213,0.352
+"Tweedie, 205 mesh vertices","sdmTMB","optimization",5,2143,205,213,0.833000000000002
+"Tweedie, 205 mesh vertices","Original Rust","optimization",5,2143,205,213,0.352999999999998
+"Tweedie, 205 mesh vertices","Shared Rust","optimization",5,2143,205,213,0.393999999999998
+"Tweedie, 205 mesh vertices","Shared Rust","objective + gradient",1,2143,205,213,0.00774285714285706
+"Tweedie, 205 mesh vertices","sdmTMB","objective + gradient",1,2143,205,213,0.0159857142857143
+"Tweedie, 205 mesh vertices","Original Rust","objective + gradient",1,2143,205,213,0.0068714285714286
+"Tweedie, 205 mesh vertices","sdmTMB","objective + gradient",2,2143,205,213,0.0162428571428571
+"Tweedie, 205 mesh vertices","Original Rust","objective + gradient",2,2143,205,213,0.00708571428571432
+"Tweedie, 205 mesh vertices","Shared Rust","objective + gradient",2,2143,205,213,0.00779999999999999
+"Tweedie, 205 mesh vertices","Original Rust","objective + gradient",3,2143,205,213,0.00688571428571428
+"Tweedie, 205 mesh vertices","Shared Rust","objective + gradient",3,2143,205,213,0.00779999999999999
+"Tweedie, 205 mesh vertices","sdmTMB","objective + gradient",3,2143,205,213,0.0161285714285714
+"Tweedie, 205 mesh vertices","Shared Rust","objective + gradient",4,2143,205,213,0.00782857142857135
+"Tweedie, 205 mesh vertices","sdmTMB","objective + gradient",4,2143,205,213,0.0161428571428572
+"Tweedie, 205 mesh vertices","Original Rust","objective + gradient",4,2143,205,213,0.0068714285714286
+"Tweedie, 205 mesh vertices","sdmTMB","objective + gradient",5,2143,205,213,0.0160857142857143
+"Tweedie, 205 mesh vertices","Original Rust","objective + gradient",5,2143,205,213,0.00788571428571438
+"Tweedie, 205 mesh vertices","Shared Rust","objective + gradient",5,2143,205,213,0.00778571428571431
+"Tweedie, 205 mesh vertices","Original Rust","objective + gradient",6,2143,205,213,0.00681428571428567
+"Tweedie, 205 mesh vertices","Shared Rust","objective + gradient",6,2143,205,213,0.00775714285714285
+"Tweedie, 205 mesh vertices","sdmTMB","objective + gradient",6,2143,205,213,0.0161857142857143
+"Tweedie, 205 mesh vertices","Shared Rust","objective + gradient",7,2143,205,213,0.00781428571428577
+"Tweedie, 205 mesh vertices","sdmTMB","objective + gradient",7,2143,205,213,0.0160999999999999
+"Tweedie, 205 mesh vertices","Original Rust","objective + gradient",7,2143,205,213,0.00708571428571422

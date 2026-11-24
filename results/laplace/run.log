@@ -1,0 +1,86 @@
+                        case      engine    objective     gradient  finite_diff
+ Gaussian, 188 mesh vertices Shared Rust 1.364242e-12 1.179501e-12 6.175482e-08
+   parameters prediction_link exit  outer_score min_hessian  inner_score
+ 1.140137e-10    4.281908e-12    0 8.375878e-11    7.044739 1.365574e-14
+ inner_steps
+           1
+                        case engine objective gradient  finite_diff parameters
+ Gaussian, 188 mesh vertices sdmTMB         0        0 7.566962e-08          0
+ prediction_link exit  outer_score min_hessian inner_score inner_steps
+              NA    0 1.135113e-07    7.044739          NA          NA
+                        case           engine    objective     gradient
+ Gaussian, 188 mesh vertices Specialized Rust 1.818989e-12 3.950618e-12
+ finite_diff   parameters prediction_link exit  outer_score min_hessian
+ 3.90167e-08 1.140243e-10              NA    0 8.381562e-11    7.044739
+ inner_score inner_steps
+          NA          NA
+                      case      engine    objective     gradient  finite_diff
+ Tweedie, 76 mesh vertices Shared Rust 1.455192e-11 5.366019e-11 6.117263e-08
+   parameters prediction_link exit  outer_score min_hessian  inner_score
+ 1.126891e-09    1.098657e-08    0 4.334912e-07   0.1019516 8.549639e-15
+ inner_steps
+           6
+                      case engine objective gradient  finite_diff parameters
+ Tweedie, 76 mesh vertices sdmTMB         0        0 4.448892e-07          0
+ prediction_link exit  outer_score min_hessian inner_score inner_steps
+              NA    0 1.127249e-09   0.1019516          NA          NA
+                      case        engine    objective     gradient  finite_diff
+ Tweedie, 76 mesh vertices Original Rust 1.455192e-11 3.637979e-11 1.489401e-07
+   parameters prediction_link exit  outer_score min_hessian inner_score
+ 2.251532e-13              NA    0 1.126502e-09   0.1019516          NA
+ inner_steps
+          NA
+                       case      engine    objective     gradient  finite_diff
+ Tweedie, 205 mesh vertices Shared Rust 6.075425e-10 8.003723e-10 4.920944e-07
+   parameters prediction_link exit  outer_score min_hessian inner_score
+ 1.655343e-13     5.16179e-07    0 1.710318e-07   0.1566144  1.6976e-14
+ inner_steps
+           8
+                       case engine objective gradient  finite_diff parameters
+ Tweedie, 205 mesh vertices sdmTMB         0        0 1.007476e-06          0
+ prediction_link exit  outer_score min_hessian inner_score inner_steps
+              NA    0 1.710326e-07   0.1566144          NA          NA
+                       case        engine    objective     gradient
+ Tweedie, 205 mesh vertices Original Rust 5.929905e-10 8.004042e-10
+  finite_diff  parameters prediction_link exit  outer_score min_hessian
+ 4.920942e-07 1.71032e-07              NA    0 3.681838e-05   0.1566144
+ inner_score inner_steps
+          NA          NA
+                        case           engine                phase observations
+   Tweedie, 76 mesh vertices    Original Rust objective + gradient          969
+   Tweedie, 76 mesh vertices           sdmTMB objective + gradient          969
+   Tweedie, 76 mesh vertices      Shared Rust objective + gradient          969
+   Tweedie, 76 mesh vertices    Original Rust         optimization          969
+   Tweedie, 76 mesh vertices           sdmTMB         optimization          969
+   Tweedie, 76 mesh vertices      Shared Rust         optimization          969
+ Gaussian, 188 mesh vertices           sdmTMB objective + gradient          969
+ Gaussian, 188 mesh vertices      Shared Rust objective + gradient          969
+ Gaussian, 188 mesh vertices Specialized Rust objective + gradient          969
+ Gaussian, 188 mesh vertices           sdmTMB         optimization          969
+ Gaussian, 188 mesh vertices      Shared Rust         optimization          969
+ Gaussian, 188 mesh vertices Specialized Rust         optimization          969
+  Tweedie, 205 mesh vertices    Original Rust objective + gradient         2143
+  Tweedie, 205 mesh vertices           sdmTMB objective + gradient         2143
+  Tweedie, 205 mesh vertices      Shared Rust objective + gradient         2143
+  Tweedie, 205 mesh vertices    Original Rust         optimization         2143
+  Tweedie, 205 mesh vertices           sdmTMB         optimization         2143
+  Tweedie, 205 mesh vertices      Shared Rust         optimization         2143
+ vertices random_effects      seconds
+       76             84 0.0025000000
+       76             84 0.0077571429
+       76             84 0.0029000000
+       76             84 0.1520000000
+       76             84 0.5040000000
+       76             84 0.1800000000
+      188            188 0.0017428571
+      188            188 0.0008285714
+      188            188 0.0001714286
+      188            188 0.0625000000
+      188            188 0.0332500000
+      188            188 0.0070000000
+      205            213 0.0068857143
+      205            213 0.0161285714
+      205            213 0.0078000000
+      205            213 0.3520000000
+      205            213 0.8310000000
+      205            213 0.3930000000

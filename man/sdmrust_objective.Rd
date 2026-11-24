@@ -10,8 +10,9 @@ sdmrust_objective(prepared)
 \item{prepared}{A list returned by \code{\link[=sdmrust_prepare]{sdmrust_prepare()}}.}
 }
 \value{
-A list containing fn, gr, evaluate and prepared; Tweedie also includes
-diagnostics returning the conditional score, iteration count and mode.
+A list containing fn, gr, evaluate and prepared. Tweedie and Gaussian with
+\code{backend = "laplace"} also include diagnostics returning the conditional
+score, iteration count and mode.
 }
 \description{
 Construct a Rust marginal likelihood and gradient

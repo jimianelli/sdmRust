@@ -13,7 +13,7 @@ reference material. Two companions execute the implemented spatial Tweedie examp
 | cross-validation | Cross-validation for model evaluation and comparison | Pending: this topic has no validated Rust implementation |
 | custom-priors | Custom priors and penalties | Pending: this topic has no validated Rust implementation |
 | delta-models | Fitting delta (hurdle) models with sdmTMB | Pending: this topic has no validated Rust implementation |
-| forecasting | Forecasting with sdmTMB | Pending: this topic has no validated Rust implementation |
+| forecasting | Forecasting with sdmTMB | Experimental stationary Tweedie AR(1) fitting; forecasting and prediction intervals are pending |
 | ggeffects | Visualizing marginal effects in sdmTMB models with ggeffects | Pending: ggeffects method integration |
 | hook-competition | Accounting for hook competition with censored count models | Pending: this topic has no validated Rust implementation |
 | index-standardization | Index standardization with sdmTMB | Pending: this topic has no validated Rust implementation |

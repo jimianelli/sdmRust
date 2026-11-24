@@ -1,0 +1,4 @@
+Detected irregular time spacing with an AR(1), random walk, or time-indexed nonlocal process.
+Consider filling in the missing time slices with `extra_time`.
+`extra_time = c(2006)`
+[ FAIL 0 | WARN 0 | SKIP 0 | PASS 42 ]

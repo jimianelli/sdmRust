@@ -1,0 +1,22 @@
+   Compiling sdmrust v0.2.0 (/Users/jim/Documents/ChatGPT/Rust/sdmRust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.72s
+     Running unittests src/rust/lib.rs (target/debug/build/sdmrust/35ec2aca4cc74aea/out/sdmrust-35ec2aca4cc74aea)
+
+running 8 tests
+test laplace::tests::stationary_ar1_matches_innovation_energy ... ok
+test tests::cholesky_solve ... ok
+test tests::logdet_derivative ... ok
+test tweedie::tests::digamma_matches_loggamma_difference ... ok
+test laplace::tests::observation_jet_gaussian_is_quadratic ... ok
+test sparse::tests::sparse_fill_solve_and_logdet_gradient ... ok
+test tweedie::tests::compound_poisson_at_zero ... ok
+test laplace::tests::observation_jet_tweedie_carries_third_derivative ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests sdmrust
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -95,6 +95,41 @@ impl<'a> Pattern<'a> {
         ld
     }
 
+    /// Reverse the scalar Cholesky factorization to obtain the derivative of
+    /// log|H| for each lower-triangle input slot (twice H^-1 off diagonal).
+    /// The factor envelope is closed under elimination, so each work entry
+    /// read in a column was initialized in that column.
+    pub(super) fn logdet_gradient(&self, factor: &[f64]) -> Vec<f64> {
+        let n = self.cp.len() - 1;
+        let mut adj = vec![0.; factor.len()];
+        let mut work = vec![0.; n];
+        for j in (0..n).rev() {
+            let col = self.col(j);
+            let inv = 1.0 / factor[col.start];
+            let mut diag = adj[col.start] + 2.0 * inv;
+            for i in col.start + 1..col.end {
+                work[self.rows[i] as usize] = adj[i] * inv;
+                diag -= adj[i] * factor[i] * inv;
+            }
+            work[j] = 0.5 * diag * inv;
+            for k in self.rp[j] as usize..self.rp[j + 1] as usize {
+                let pos = self.positions[k] as usize;
+                let scale = factor[pos];
+                let mut dot = 0.;
+                for i in pos..self.cp[self.prev[k] as usize + 1] as usize {
+                    let w = work[self.rows[i] as usize];
+                    adj[i] -= scale * w;
+                    dot += factor[i] * w;
+                }
+                adj[pos] -= dot;
+            }
+            for i in col {
+                adj[i] = work[self.rows[i] as usize];
+            }
+        }
+        adj
+    }
+
     pub(super) fn solve<T: Real>(&self, l: &[T], x: &mut [T]) {
         for j in 0..x.len() {
             let col = self.col(j);
@@ -254,6 +289,19 @@ mod tests {
         let mut l = vec![v, D::c(1.), D::c(1.), v, D::c(1.), D::c(0.), v, D::c(1.), v];
         let mut work = [D::c(0.); 4];
         let ld = pat.factor(&mut l, &mut work);
+        let adj = pat.logdet_gradient(&l.iter().map(|x| x.v).collect::<Vec<_>>());
+        // For a packed symmetric matrix d logdet / d a_ij equals
+        // (A^-1)_ii on the diagonal and 2 (A^-1)_ij off diagonal.
+        for j in 0..4 {
+            let mut e = [D::c(0.); 4];
+            e[j] = D::c(1.);
+            pat.solve(&l, &mut e);
+            for slot in pat.col(j) {
+                let i = pat.rows[slot] as usize;
+                let expected = e[i].v * if j == i { 1. } else { 2. };
+                assert!((adj[slot] - expected).abs() < 1e-13);
+            }
+        }
         let dense = super::super::chol(&a, 4);
         let expected = super::super::logdet(&dense, 4);
         assert!((ld.v - expected.v).abs() < 1e-13);

@@ -6,7 +6,7 @@ all: $(SHLIB)
 
 $(SHLIB): $(RUST_LIB)
 
-$(RUST_LIB): rust/lib.rs rust/sparse.rs rust/tweedie.rs ../Cargo.toml ../Cargo.lock
+$(RUST_LIB): rust/lib.rs rust/sparse.rs rust/tweedie.rs rust/laplace.rs ../Cargo.toml ../Cargo.lock
 	cargo build --manifest-path ../Cargo.toml --target-dir rust-target --release --offline
 
 clean:

@@ -11,7 +11,10 @@ sdmRust(
   mesh = NULL,
   spatial = if (is.null(mesh)) "off" else "on",
   start = NULL,
-  backend = c("sparse", "dense")
+  backend = c("sparse", "dense", "laplace"),
+  time = NULL,
+  extra_time = NULL,
+  spatiotemporal = c("off", "ar1")
 )
 }
 \arguments{
@@ -28,7 +31,13 @@ Gaussian/identity with a field, or Tweedie/log with a field.}
 
 \item{start}{Optional outer-parameter starting vector in the Rust ordering.}
 
-\item{backend}{Sparse by default. Dense is retained as a Gaussian test oracle.}
+\item{backend}{Sparse by default. Dense is a Gaussian test oracle. For Gaussian models, \code{laplace} tests the shared spatial engine.}
+\item{time}{For a spatiotemporal fit, the name of the numeric year column.}
+
+\item{extra_time}{Unobserved years to retain in the latent AR(1) sequence.}
+
+\item{spatiotemporal}{Either \code{"off"} or \code{"ar1"} (experimental). AR(1)
+requires Tweedie/log and \code{spatial = "off"}.}
 }
 \value{
 An sdmRust object containing coefficients, optimizer details, Hessian,

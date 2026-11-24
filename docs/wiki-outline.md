@@ -10,5 +10,3 @@
 5. Documentation parity: all original help/vignette snapshots and companion
    comparison pages; implemented versus pending topics.
 6. Change history: model conventions, schema compatibility, toolchains and platforms.
-
-The repository is local. No remote wiki or other external publication was created.

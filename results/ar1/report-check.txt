@@ -1,0 +1,1 @@
+PASS: self-contained HTML, 12 tables with AR(1) numerical and timing results. Fresh isolated installation test passed 34 assertions; Rust unit suite passed 8.

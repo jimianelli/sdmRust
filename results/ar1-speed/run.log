@@ -1,0 +1,25 @@
+Observations 2143 mesh vertices 205 years 15 latent effects 3078 factor slots 740263 missing years: 2006 2008 2010 2012 2014 2016 
+Shared mesh 0.371 s; reference setup 0.378 s; additional Rust packing 0.979 s
+fit Rust 1 seconds 17.756 exit 0 rho 0.74025178058 
+fit sdmTMB 1 seconds 26.935 exit 0 rho 0.74025178063 
+fit sdmTMB 2 seconds 45.485 exit 0 rho 0.74025178063 
+fit Rust 2 seconds 18.769 exit 0 rho 0.74025178058 
+fit Rust 3 seconds 19.049 exit 0 rho 0.7402517806 
+fit sdmTMB 3 seconds 46.936 exit 0 rho 0.74025178063 
+          point            rho    objective_abs gradient_max_abs
+1 default_start  0.00000000000 9.4587448984e-11 4.0017766878e-11
+2  shared_start  0.40000000000 2.9103830457e-11 1.8872015062e-11
+3           fit  0.74025178063 5.3660187405e-11 1.6402879055e-10
+4  negative_rho -0.35000000000 8.1854523160e-12 4.5119463721e-11
+5      zero_rho  0.00000000000 5.3205440054e-10 1.3086491890e-09
+6      high_rho  0.85000000000 5.4569682106e-12 1.5614176618e-11
+7     perturbed  0.73979297239 1.9099388737e-11 1.6598278307e-11
+[1] 6291.5496289
+  engine                phase        seconds
+1   Rust objective + gradient  0.32633333333
+2 sdmTMB objective + gradient  0.51366666667
+3   Rust         optimization 18.76900000000
+4 sdmTMB         optimization 45.48500000000
+  engine    objective           rho         rho_se min_outer_hessian
+1   Rust 6291.5496289 0.74025178060 0.054768590059     0.23433515924
+2 sdmTMB 6291.5496289 0.74025178063 0.054768590047     0.23433515931

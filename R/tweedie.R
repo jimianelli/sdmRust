@@ -9,9 +9,43 @@ sdmrust_prepare_tweedie <- function(
   spatial,
   reference = NULL
 ) {
-  if (family$link != 'log' || spatial != 'on' || is.null(mesh)) {
-    stop('Tweedie currently requires log link and one spatial field')
+  sdmrust_prepare_laplace(formula, data, family, mesh, spatial, reference)
+}
+
+sdmrust_prepare_laplace <- function(
+  formula,
+  data,
+  family,
+  mesh,
+  spatial,
+  reference = NULL,
+  time = NULL,
+  extra_time = NULL,
+  spatiotemporal = "off"
+) {
+  tw <- identical(family$family, 'tweedie')
+  gauss <- identical(family$family, 'gaussian')
+  ar1 <- identical(spatiotemporal, "ar1")
+  if (
+    !spatiotemporal %in% c("off", "ar1") ||
+      (ar1 && (!tw || spatial != "off" || is.null(time) || length(time) != 1L))
+  ) {
+    stop(
+      "The AR(1) prototype requires Tweedie/log, a time column, and spatial = 'off'"
+    )
   }
+  expected <- if (tw) 'log' else 'identity'
+  if (
+    (!tw && !gauss) ||
+      family$link != expected ||
+      (!ar1 && spatial != 'on') ||
+      is.null(mesh)
+  ) {
+    stop(
+      'Laplace prototype requires Gaussian/identity or Tweedie/log and one spatial field'
+    )
+  }
+  extra <- (if (tw) 4L else 3L) + as.integer(ar1)
   if (anyNA(data)) {
     stop('Missing values must be resolved before mesh preparation')
   }
@@ -25,7 +59,10 @@ sdmrust_prepare_tweedie <- function(
       data = data,
       family = family,
       mesh = mesh,
-      spatial = 'on',
+      spatial = spatial,
+      time = time,
+      extra_time = extra_time,
+      spatiotemporal = spatiotemporal,
       do_fit = FALSE
     )
   }
@@ -36,14 +73,19 @@ sdmrust_prepare_tweedie <- function(
       any(td$weights_i != 1) ||
       length(r$tmb_params$bs) > 1 ||
       length(td$Zs) > 1 ||
-      any(r$spatiotemporal != 'off') ||
+      any(r$spatiotemporal != spatiotemporal) ||
+      (ar1 &&
+        !setequal(
+          r$tmb_random,
+          c('epsilon_st', if (length(td$Zs)) 'b_smooth')
+        )) ||
       !identical(r$family$family, family$family)
   ) {
-    stop('Unsupported Tweedie preparation features')
+    stop('Unsupported Laplace preparation features')
   }
   y <- as.numeric(td$y_i)
-  if (any(!is.finite(y)) || any(y < 0)) {
-    stop('Tweedie requires nonnegative finite responses')
+  if (any(!is.finite(y)) || (tw && any(y < 0))) {
+    stop('Responses must be finite and, for Tweedie, nonnegative')
   }
   X <- td$X_ij[[1]]
   if (ncol(td$Xs)) {
@@ -52,10 +94,39 @@ sdmrust_prepare_tweedie <- function(
   n <- nrow(X)
   p <- ncol(X)
   ns <- length(td$Zs)
-  if (p + 4L + ns > 16L) {
-    stop('Tweedie prototype supports at most 16 outer parameters')
+  if (!n || !p || qr(X)$rank != p) {
+    stop('A nonempty full-rank design is required')
+  }
+  if (p + extra + ns > 16L) {
+    stop('Laplace prototype supports at most 16 outer parameters')
+  }
+  if (gauss && ns) {
+    stop('Gaussian Laplace prototype does not yet expose smoothers')
   }
   A <- mesh$A_st
+  vertices <- ncol(A)
+  nt <- if (ar1) nrow(r$time_lu) else 1L
+  if (ar1) {
+    years <- r$time_lu$time_from_data
+    if (
+      !is.numeric(years) ||
+        nt < 2L ||
+        any(diff(years) != 1) ||
+        any(td$year_i < 0L | td$year_i >= nt)
+    ) {
+      stop(
+        "AR(1) requires consecutive numeric years; use extra_time for survey gaps"
+      )
+    }
+    # The projector rows are unchanged; columns select their exact time block.
+    a <- as(Matrix::drop0(A), "TsparseMatrix")
+    A <- Matrix::sparseMatrix(
+      i = a@i + 1L,
+      j = a@j + 1L + vertices * td$year_i[a@i + 1L],
+      x = a@x,
+      dims = c(n, vertices * nt)
+    )
+  }
   mf <- ncol(A)
   Z <- if (ns) {
     Matrix::Matrix(td$Zs[[1]], sparse = TRUE)
@@ -66,6 +137,25 @@ sdmrust_prepare_tweedie <- function(
   s <- ncol(Z)
   m <- ncol(B)
   M <- list(mesh$spde$c0, mesh$spde$g1, mesh$spde$g2)
+  prior <- NULL
+  if (ar1) {
+    # A separate symbolic factor for a single year's spatial precision.
+    sp <- sdmrust_sparse_pack(
+      Matrix::Diagonal(vertices),
+      M,
+      numeric(vertices),
+      matrix(1, vertices, 1L)
+    )
+    prior <- list(
+      pattern = sp$pattern,
+      fem = sp$packed[seq_len(3L * sp$nz)],
+      nz = sp$nz
+    )
+    # Unit entries on each temporal band expose the structural union.
+    # Rust attaches the fitted AR coefficient to each corresponding slot.
+    temporal <- Matrix::bandSparse(nt, k = -1L:1L)
+    M <- lapply(M, function(g) Matrix::kronecker(temporal, g))
+  }
   # The smoother diagonal is included in M0 only for symbolic discovery;
   # its actual numeric precision comes from exp(-2 log smooth SD).
   MM <- lapply(seq_along(M), function(j) {
@@ -78,7 +168,14 @@ sdmrust_prepare_tweedie <- function(
       }
     )
   })
-  pack <- sdmrust_sparse_pack(B, MM, y, X)
+  pack <- sdmrust_sparse_pack(
+    B,
+    MM,
+    y,
+    X,
+    last = if (ar1 && s) mf + seq_len(s) else integer(),
+    block_size = if (ar1) vertices else NULL
+  )
   nz <- pack$nz
   perm <- pack$perm
   cp <- pack$pattern[seq_len(m + 1L)]
@@ -86,6 +183,12 @@ sdmrust_prepare_tweedie <- function(
   cols <- rep.int(seq_len(m) - 1L, diff(cp))
   key <- as.double(cols) * m + rows
   group <- rep(-1L, nz)
+  if (ar1) {
+    yr_i <- (perm[rows + 1L] - 1L) %/% vertices
+    yr_j <- (perm[cols + 1L] - 1L) %/% vertices
+    group[yr_i != yr_j] <- -3L
+    group[yr_i == yr_j & yr_i > 0L & yr_i < nt - 1L] <- -2L
+  }
   diag_smooth <- which(rows == cols & perm[rows + 1L] > mf)
   group[diag_smooth] <- 0L
   q <- pack$packed[seq_len(3 * nz)]
@@ -100,9 +203,12 @@ sdmrust_prepare_tweedie <- function(
   counts <- diff(bp)
   nh <- sum(counts * (counts + 1) / 2)
   oi <- hi <- integer(nh)
-  hv <- numeric(nh)
+  hv <- keys <- numeric(nh)
   at <- 0L
   for (i in seq_len(n)) {
+    if (counts[i] == 0L) {
+      next
+    }
     kk <- seq.int(bp[i] + 1L, bp[i + 1L])
     ids <- bi[kk]
     vals <- bv[kk]
@@ -112,15 +218,15 @@ sdmrust_prepare_tweedie <- function(
     )
     ii <- pmax(ids[ij[, 1]], ids[ij[, 2]])
     jj <- pmin(ids[ij[, 1]], ids[ij[, 2]])
-    slots <- match(as.double(jj) * m + ii, key) - 1L
-    if (anyNA(slots)) {
-      stop('Symbolic envelope does not cover Tweedie Hessian')
-    }
-    where <- at + seq_along(slots)
-    at <- at + length(slots)
+    where <- at + seq_along(ii)
+    at <- at + length(ii)
     oi[where] <- i - 1L
-    hi[where] <- slots
+    keys[where] <- as.double(jj) * m + ii
     hv[where] <- vals[ij[, 1]] * vals[ij[, 2]]
+  }
+  hi <- match(keys, key) - 1L
+  if (anyNA(hi)) {
+    stop('Symbolic envelope does not cover the latent Hessian')
   }
   idx <- as.integer(c(pack$pattern, bp, bi, oi, hi, group))
   nums <- as.double(c(q, bv, hv, as.double(t(X)), y))
@@ -141,19 +247,20 @@ sdmrust_prepare_tweedie <- function(
       'bs',
       'ln_phi',
       'ln_kappa',
-      'ln_tau_O',
+      if (ar1) 'ln_tau_E' else 'ln_tau_O',
       'thetaf',
+      if (ar1) 'ar1_phi',
       'ln_smooth_sigma'
     ),
     function(n) which(names(r$tmb_obj$par) == n)
   ))
-  if (length(ord) != p + 4 + ns) {
+  if (length(ord) != p + extra + ns) {
     stop('Unexpected upstream parameter map')
   }
   structure(
     list(
-      family = 'tweedie',
-      backend = 'sparse',
+      family = family$family,
+      backend = if (tw) 'sparse' else 'laplace',
       y = y,
       X = X,
       n = n,
@@ -166,7 +273,10 @@ sdmrust_prepare_tweedie <- function(
       perm = perm,
       B = B,
       nz = nz,
-      field_vertices = mf,
+      field_vertices = vertices,
+      ar1 = ar1,
+      n_time = nt,
+      spatial_prior = prior,
       start = unname(r$tmb_obj$par[ord]),
       lower = r$lower[ord],
       upper = r$upper[ord],
@@ -179,14 +289,51 @@ sdmrust_prepare_tweedie <- function(
   )
 }
 
-sdmrust_tweedie_objective <- function(d) {
-  k <- d$p + 4L + d$ns
+sdmrust_laplace_objective <- function(
+  d,
+  warm = TRUE,
+  structured = TRUE,
+  reverse = TRUE
+) {
+  seed <- NULL
+  profile <- NULL
+  tw <- identical(d$family, 'tweedie')
+  ar1 <- isTRUE(d$ar1)
+  k <- d$p + (if (tw) 4L else 3L) + d$ns + as.integer(ar1)
+  sp <- d$spatial_prior
+  optimized <- ar1 && !is.null(sp)
+  stopifnot(
+    length(d$dims) == 9L,
+    length(d$idx) == d$dims[8L],
+    length(d$packed) == d$dims[9L],
+    all(d$dims[1:4] == c(d$n, d$m, d$p, d$ns))
+  )
+  if (optimized) {
+    stopifnot(
+      length(sp$nz) == 1L,
+      length(d$field_vertices) == 1L,
+      length(d$n_time) == 1L,
+      sp$nz >= d$field_vertices,
+      length(sp$pattern) == 3 * sp$nz + 2,
+      is.integer(sp$pattern),
+      length(sp$fem) == 3 * sp$nz,
+      is.double(sp$fem)
+    )
+  }
+  symbol <- if (optimized) {
+    'sdm_ar1_fast'
+  } else if (ar1) {
+    'sdm_tweedie_ar1'
+  } else if (tw) {
+    'sdm_tweedie'
+  } else {
+    'sdm_gaussian_laplace'
+  }
   evaluate <- function(theta) {
     if (length(theta) != k || !is.numeric(theta) || any(!is.finite(theta))) {
-      stop('Invalid Tweedie parameter vector')
+      stop('Invalid Laplace parameter vector')
     }
-    z <- .sdmrust_C(
-      'sdm_tweedie',
+    args <- list(
       dims = d$dims,
       idx = d$idx,
       nums = d$packed,
@@ -194,8 +341,47 @@ sdmrust_tweedie_objective <- function(d) {
       out = double(1 + k + 2 + d$m),
       status = integer(1)
     )
+    if (optimized) {
+      args <- c(
+        args,
+        list(
+          control = as.integer(c(
+            d$field_vertices,
+            d$n_time,
+            sp$nz,
+            warm && !is.null(seed),
+            structured,
+            reverse
+          )),
+          sp_idx = sp$pattern,
+          sp_fem = sp$fem,
+          initial = if (warm && !is.null(seed)) seed else 0.,
+          profile = double(9)
+        )
+      )
+    }
+    z <- do.call(.sdmrust_C, c(list(symbol), args))
     if (z$status != 0 || any(!is.finite(z$out))) {
-      stop('Tweedie mode, density series or sparse factorization failed')
+      stop('Laplace mode, density evaluation or sparse factorization failed')
+    }
+    if (optimized) {
+      if (warm) {
+        seed <<- z$out[-seq_len(k + 3L)]
+      }
+      profile <<- setNames(
+        z$profile,
+        c(
+          "mode_assembly",
+          "mode_factor",
+          "mode_solve_search",
+          "partial_assembly",
+          "mode_sensitivities",
+          "total_assembly",
+          "normalizer",
+          "prior_logdet",
+          "posterior_logdet"
+        )
+      )
     }
     c(
       z$out[seq_len(k + 1L)],
@@ -215,8 +401,9 @@ sdmrust_tweedie_objective <- function(d) {
   list(
     fn = function(t) unname(cached(t)[1L]),
     gr = function(t) unname(cached(t)[1L + seq_len(k)]),
-    evaluate = function(t) evaluate(t)[seq_len(k + 1L)],
+    evaluate = function(t) unname(evaluate(t)[seq_len(k + 1L)]),
     diagnostics = evaluate,
+    profile = function() profile,
     prepared = d
   )
 }

@@ -7,6 +7,7 @@ source_files = sorted(up.rglob('*.Rmd'))
 rows = []
 partial = {'basic-intro': 'Implemented: Bernoulli, Gaussian spatial, Tweedie spatial with one smoother',
            'model-description': 'Implemented subset: isotropic spatial field; exact Gaussian and Tweedie Laplace',
+           'forecasting': 'Experimental stationary Tweedie AR(1) fitting; forecasting and prediction intervals are pending',
            'pretty-plots': 'Partial: fitted means; new-location spatial predictions pending',
            'visreg': 'Pending: visreg method integration', 'ggeffects': 'Pending: ggeffects method integration'}
 for src in source_files:
@@ -44,7 +45,8 @@ vignette: >
 | Validated distributions | Broad family support | Bernoulli/logit without fields; Gaussian/identity and Tweedie/log spatial models |
 | Uncertainty and derived indices | Upstream methods | Fixed-effect Hessian checks; predictive uncertainty and index methods pending |
 
-The measured table compares the **validated Tweedie spatial-smoother examples**.
+'''
+    comparison = f'''The measured table compares the **validated Tweedie spatial-smoother examples**.
 For a pending topic it is a common benchmark, not a performance claim for that topic.
 Times are local measurements; optimization excludes preparation and uncertainty.
 
@@ -61,6 +63,25 @@ gt::fmt_number(gt::gt(tab), columns=c('sdmTMB_ms','sdmRust_ms'), decimals=3)
 ```
 
 '''
+    if name == 'forecasting':
+        comparison = '''The table compares fits to 2,143 Pacific cod observations on a 205-vertex mesh
+with a stationary Tweedie AR(1) field and a smooth effect of depth. The model
+spans 15 annual steps, including six unsampled years. Times are local medians
+for three optimizations and five timed batches of likelihood and gradient
+evaluations. Setup, uncertainty calculations, and forecasting are outside the
+timed fits. Both engines estimated an annual correlation of 0.740 (SE 0.055).
+
+```{r comparison, echo=FALSE, message=FALSE}
+path <- system.file("benchmarks", "ar1-median.csv", package = "sdmRust", mustWork = TRUE)
+read.csv(path) |>
+  tidyr::pivot_wider(names_from = engine, values_from = seconds) |>
+  gt::gt() |>
+  gt::cols_label(phase = "Operation", sdmTMB = "sdmTMB (s)", Rust = "sdmRust (s)") |>
+  gt::fmt_number(columns = c(sdmTMB, Rust), decimals = 3)
+```
+
+'''
+    intro += comparison
     executable = ''
     if name in ('basic-intro', 'model-description'):
         executable = '''## Executed sdmRust example

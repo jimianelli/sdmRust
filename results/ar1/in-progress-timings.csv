@@ -1,0 +1,7 @@
+"engine","phase","trial","seconds"
+"Rust","optimization",1,58.848
+"sdmTMB","optimization",1,25.981
+"sdmTMB","optimization",2,43.998
+"Rust","optimization",2,58.81
+"Rust","optimization",3,58.661
+"sdmTMB","optimization",3,44.021

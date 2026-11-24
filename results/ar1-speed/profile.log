@@ -1,0 +1,5 @@
+     variant seconds inner_steps mode_factor prior_logdet posterior_logdet
+1        all   0.377           4   0.2044763  0.000215125       0.06690771
+2   original   1.022           7   0.3545131  0.273652625       0.27446375
+3  warm_only   0.901           4   0.2195850  0.272531333       0.27512879
+4 warm_prior   0.576           4   0.1923810  0.000224750       0.27432421

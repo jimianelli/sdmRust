@@ -35,6 +35,35 @@ mode, sparse numeric factors, marginal objective, and gradients without calling
 TMB. Standard errors for predictions, new-location spatial prediction, and the
 broader spatiotemporal, delta, prior, and derived-index methods remain pending.
 
+## Shared spatial Laplace prototype
+
+Gaussian and Tweedie can use the same Rust observation-derivative, sparse
+factor, latent-mode and marginal-gradient machinery. Select `backend =
+"laplace"` to compare it to Gaussian's default specialized sparse path.
+Tweedie uses the shared engine by default and still supports one univariate
+penalized smoother. This is a structured spatial model engine, not a general
+TMB replacement. The follow-up timings and maintenance trade-offs are in
+`report.html` and `results/laplace/`.
+
+## Experimental stationary Tweedie AR(1)
+
+```r
+m <- make_mesh(sdmTMB::pcod, c("X", "Y"), cutoff = 10)
+f <- sdmRust(density ~ s(depth, k = 5), sdmTMB::pcod, tweedie(), m,
+             spatial = "off", time = "year", extra_time = 2003:2017,
+             spatiotemporal = "ar1")
+f$rho
+```
+
+The prototype requires consecutive numeric years (put unsampled years in
+`extra_time`) and exactly one time-varying spatial field. It reuses the
+Tweedie likelihood, sparse Laplace engine and derivative code. Prediction
+is conditional at the training locations only. On the 2,143-observation
+Pacific cod example, median optimization took 18.8 s with sdmRust and 45.5 s
+with sdmTMB. Both estimated an annual correlation of 0.740 (SE 0.055).
+The report documents the prior determinant, warm starts, and sparse
+derivatives. Raw measurements are in `results/ar1-speed/`.
+
 ## Documentation
 
 * `report.qmd` and `report.html`: methods, validation, current timings and limits.
@@ -53,6 +82,10 @@ From the repository root, with an installed package and pinned sdmTMB:
 ```sh
 cargo test --offline
 Rscript --vanilla scripts/benchmark.R
+cargo build --release --offline
+Rscript --vanilla scripts/benchmark-laplace.R
+Rscript --vanilla scripts/benchmark-ar1.R
+Rscript --vanilla scripts/profile-ar1.R
 Rscript --vanilla -e 'testthat::test_local()'
 R CMD build .
 R CMD check --no-manual sdmRust_0.2.0.tar.gz
@@ -63,25 +96,26 @@ Set `R_LIBS` for a custom library. Raw trials, convergence/gradient checks,
 Hessian eigenvalues and toolchain records are in `results/`. Timing comparisons
 measure specific implementations, rather than an isolated language effect.
 
-The repository is local; no remote was created. The maintainer identity follows
-the local Git author configuration.
-License: GPL-3. Upstream material is credited in `inst/upstream/COPYRIGHTS`.
+sdmRust is licensed under GPL-3. [Upstream attribution](inst/upstream/COPYRIGHTS)
 
-For a new checkout, prepare the pinned upstream dependency with:
+To install from GitHub with the companion vignettes, clone the repository and
+build the source package against the pinned sdmTMB revision.
 
 ```sh
+gh repo clone jimianelli/sdmRust
+cd sdmRust
 git clone https://github.com/sdmTMB/sdmTMB.git ../sdmtmb-upstream
 git -C ../sdmtmb-upstream checkout 13c6cd3e58479bb8e42079cd782c6f73a22adb63
 Rscript scripts/bootstrap.R
-R_LIBS="$PWD/.Rlib" R CMD INSTALL .
+R_LIBS="$PWD/.Rlib" R CMD build .
+R_LIBS="$PWD/.Rlib" R CMD INSTALL --library=.Rlib sdmRust_0.2.0.tar.gz
 ```
 
 Reuse an existing sibling checkout after verifying its commit. `bootstrap.R`
 installs into `.Rlib` without changing the system R library. Supply `R_LIBS`
 when clean R sessions need that library. Stable Rust/Cargo must be on PATH.
 
-The checked archive is also installed in this checkout's `.Rlib`, alongside the
-pinned reference and its additional dependency. From the repository in R:
+To open the installed vignettes from the repository root, run the following in R.
 
 ```r
 .libPaths(c(normalizePath('.Rlib'), .libPaths()))

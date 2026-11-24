@@ -1,0 +1,53 @@
+
+
+processing file: report.qmd
+1/25                        
+2/25 [setup]                
+3/25                        
+4/25 [shared-laplace-data]  
+5/25                        
+6/25 [tbl-shared-laplace]   
+7/25                        
+8/25 [tbl-shared-setup]     
+9/25                        
+10/25 [tbl-shared-validation]
+11/25                        
+12/25 [tbl-tweedie]          
+13/25                        
+14/25 [tbl-gaussian]         
+15/25                        
+16/25 [tbl-binomial]         
+17/25                        
+18/25 [tbl-pattern]          
+19/25                        
+20/25 [tbl-validation]       
+21/25                        
+22/25 [executed-example]     
+23/25                        
+24/25 [environment]          
+25/25                        
+output file: report.knit.md
+
+pandoc 
+  to: html
+  output-file: report.html
+  standalone: true
+  embed-resources: true
+  section-divs: true
+  html-math-method: mathjax
+  wrap: none
+  default-image-extension: png
+  toc: true
+  
+metadata
+  document-css: false
+  link-citations: true
+  date-format: long
+  lang: en
+  title: 'sdmRust: sparse spatial models, Tweedie examples, and R package comparisons'
+  author: sdmRust contributors
+  date: '2026-11-24'
+  lightbox: true
+  
+Output created: report.html
+

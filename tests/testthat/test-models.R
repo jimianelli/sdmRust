@@ -80,3 +80,63 @@ test_that('packaged measurements identify both numerical backends', {
   expect_setequal(unique(tab$engine), c('Rust dense', 'Rust sparse', 'sdmTMB'))
   expect_gt(min(tab$seconds), 0)
 })
+
+test_that("the common native Laplace engine matches exact Gaussian integration", {
+  d <- transform(sdmTMB::pcod_2011, depth_scaled = depth/100)
+  m <- make_mesh(d, c("X", "Y"), cutoff = 10)
+  f <- log1p(density) ~ depth_scaled
+  shared <- sdmRust(f, d, mesh = m, backend = "laplace")
+  exact <- sdmRust(f, d, mesh = m)
+  t <- shared$model$par + c(0.02, -0.01, 0.02, 0.01, -0.03)
+  expect_equal(shared$objective$evaluate(t), exact$objective$evaluate(t), tolerance = 1e-8)
+  expect_equal(shared$model$par, exact$model$par, tolerance = 1e-6)
+  expect_equal(predict(shared), predict(exact), tolerance = 1e-6)
+  expect_lt(unname(shared$objective$diagnostics(t)["inner_score"]), 1e-8)
+})
+
+test_that("stationary AR(1) Tweedie handles unsampled years and both rho signs", {
+  d <- subset(sdmTMB::pcod, year <= 2007)
+  m <- make_mesh(d, c("X", "Y"), cutoff = 30)
+  f <- density ~ s(depth, k = 5)
+  yrs <- 2003:2007
+  r <- sdmTMB::sdmTMB(f, data=d, mesh=m, family=tweedie(), spatial="off",
+                       time="year", extra_time=yrs, spatiotemporal="ar1", do_fit=FALSE)
+  p <- sdmrust_prepare(f, d, tweedie(), m, spatial="off", time="year",
+                       extra_time=yrs, spatiotemporal="ar1")
+  expect_equal(p$n_time, 5L)
+  expect_equal(p$m, p$field_vertices * 5L + 3L)
+  o <- sdmrust_objective(p)
+  ord <- p$upstream_order
+  key <- names(r$tmb_obj$par)[ord]
+  for (rho in c(-0.4, 0, 0.65)) {
+    t <- p$start
+    t[key=="ar1_phi"] <- qlogis((1+rho)/2)
+    rt <- r$tmb_obj$par
+    rt[ord] <- t
+    want <- c(r$tmb_obj$fn(rt), as.numeric(r$tmb_obj$gr(rt))[ord])
+    expect_lt(max(abs(o$evaluate(t)-want)), 1e-6)
+    expect_lt(unname(o$diagnostics(t)["inner_score"]), 1e-8)
+  }
+  expect_error(sdmrust_prepare(f, d, tweedie(), m, spatial="off", time="year",
+                                spatiotemporal="ar1"), "consecutive numeric years")
+})
+
+test_that("the optimized AR(1) matches saved inputs without a separate prior", {
+  d <- subset(sdmTMB::pcod, year %in% 2003:2004)
+  m <- make_mesh(d, c("X", "Y"), cutoff = 30)
+  p <- sdmrust_prepare(density ~ 1, d, tweedie(), m, spatial = "off",
+                       time = "year", spatiotemporal = "ar1")
+  optimized <- sdmrust_objective(p)
+  p$spatial_prior <- NULL
+  oracle <- sdmrust_objective(p)
+  # Two years exercise both endpoints, with no interior year or smoother.
+  for (raw in c(1, -0.8, 0, 1)) {
+    theta <- p$start
+    theta[length(theta)] <- raw
+    a <- optimized$diagnostics(theta)
+    b <- oracle$diagnostics(theta)
+    inner_iterations <- length(theta) + 3L
+    expect_equal(a[-inner_iterations], b[-inner_iterations], tolerance = 1e-8)
+    expect_lt(unname(a["inner_score"]), 1e-9)
+  }
+})

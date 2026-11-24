@@ -35,14 +35,15 @@ comparison <- measure |> select(case,phase,engine,seconds) |>
 
 ## What changed
 
-**sdmRust is now an installable R package with a local Git repository.** Its
+**sdmRust is an installable R package with a Rust numerical backend.** Its
 default spatial factorization is sparse. Tweedie/log spatial models with an
 optional univariate penalized smoother run through a Rust likelihood and
 Laplace backend, so the actual sdmTMB help and README examples can be compared.
 Bernoulli regression and Gaussian spatial models remain supported.
 
-This is a partial implementation of sdmTMB. Spatiotemporal fields, delta models,
-priors, anisotropy, barriers, predictive uncertainty, new-location spatial
+This is a partial implementation of sdmTMB. It now includes a bounded Tweedie
+AR(1) prototype (below). Other spatiotemporal structures, delta models, priors,
+anisotropy, barriers, predictive uncertainty, new-location spatial
 prediction, cross-validation helpers and derived abundance indices remain
 pending. Reference documentation for those topics is labelled accordingly.
 
@@ -53,6 +54,257 @@ likelihoods, mode solving, numeric factors, or derivatives. Formula processing,
 mesh creation and Tweedie smoother preparation reuse upstream code. R's Matrix
 package supplies fill-reducing permutations and symbolic factor envelopes once
 per prepared model. Numeric factorizations during Rust optimization are Rust.
+
+## Can one Rust engine handle both models?
+
+**Yes, for this class of model.** Gaussian and Tweedie now use one Rust
+implementation of the latent-mode solve, sparse Cholesky and linear solves,
+Laplace correction, and marginal gradient. The model-specific plug-ins
+supply scalar observation likelihoods, dispersion/power transformations,
+and any normalizing terms independent of the latent predictor. Nested
+forward automatic differentiation obtains the observation score and
+curvature from those scalar likelihoods and carries the derivative of that
+curvature into the outer gradient. The normalized Tweedie density still has
+a model-specific series with a log-gamma derivative. Neither fit uses
+finite differences for its reported gradient; finite differences are an
+independent check.
+
+A model's sparse field and smoother precision and its linear predictor remain
+structured inputs. This is **not** TMB's arbitrary joint likelihood interface.
+TMB's engine is more general: it differentiates a joint model and extracts its
+sparse random-effect Hessian, including the third-order information needed
+for Laplace derivatives ([Kristensen et al. 2016](https://www.jstatsoft.org/article/view/v070i05)).
+Here R still builds the formula, mesh and smoother design and obtains the
+sparse permutation and symbolic fill from Matrix/CHOLMOD. The repeated
+numeric work after setup runs in Rust; Gaussian's default sufficient-statistics
+kernel is still available and remains the fast path.
+
+```{r}
+#| label: shared-laplace-data
+#| include: false
+stopifnot(file.exists("results/laplace/status.txt"))
+lap_t <- read.csv("results/laplace/median.csv")
+lap_v <- read.csv("results/laplace/validation.csv")
+lap_s <- read.csv("results/laplace/setup.csv")
+lap_w <- lap_t |> select(case, phase, engine, seconds) |>
+  mutate(ms = 1000 * seconds) |> select(-seconds) |>
+  pivot_wider(names_from = engine, values_from = ms)
+```
+
+```{r}
+#| label: tbl-shared-laplace
+#| tbl-cap: "Median warm evaluation and optimizer timings in milliseconds. The comparison uses the same data, formula, mesh, starting values, bounds, and optimizer procedure. The original and specialized Rust columns are separate baselines."
+lap_w |> gt() |>
+  cols_label(case = "Case", phase = "Operation") |>
+  fmt_number(columns = where(is.numeric), decimals = 3) |>
+  sub_missing(missing_text = "—")
+```
+
+```{r}
+#| label: tbl-shared-setup
+#| tbl-cap: "Measured setup and first evaluation in milliseconds, from a single run per engine. Shared mesh construction is excluded. Shared Rust includes the upstream formula/design setup plus Rust input packing; the original Tweedie used the same setup."
+lap_s |> mutate(across(c(setup, first_eval), ~1000*.x)) |>
+  select(case, engine, observations, random_effects, setup, first_eval) |>
+  gt() |> cols_label(case="Case", engine="Engine", observations="Observations",
+                     random_effects="Latent effects", setup="Setup", first_eval="First evaluation") |>
+  fmt_number(columns=c(setup, first_eval), decimals=1)
+```
+
+```{r}
+#| label: tbl-shared-validation
+#| tbl-cap: "Shared Rust absolute differences from sdmTMB. Objective and gradient include the start, fitted point and five perturbed vectors. Predictions are conditional at existing observation locations on the link scale."
+lap_v |> filter(engine=="Shared Rust") |>
+  select(case, objective, gradient, parameters, prediction_link, inner_score) |>
+  gt() |> cols_label(case="Case", objective="Objective", gradient="Gradient",
+                     parameters="Fitted parameters", prediction_link="Fitted link predictions",
+                     inner_score="Conditional score") |>
+  fmt_scientific(columns=where(is.numeric), decimals=2)
+```
+
+The raw data and session record are in `results/laplace/`. Warm evaluation
+rotates engine order across seven trials and uses distinct parameter vectors.
+Each optimizer result is checked for successful exit, small gradient and
+positive outer Hessian; the shared path also checks the conditional mode.
+The prior Tweedie engine is separately compiled from commit `66599a3`.
+Cold setup figures are single observations. In these spatial-only runs Rust
+resets the latent mode for each new evaluation and sdmTMB can reuse its last mode.
+Prediction uncertainty and memory were not benchmarked.
+
+### Is it worth maintaining?
+
+I'd keep this as a **shared engine for spatial models**, not start a full TMB
+rewrite. The benefit so far is that Gaussian and Tweedie share the difficult
+code, not that factoring everything into a generic engine made either fit
+faster. Gaussian's exact sufficient-statistics path stays substantially faster
+than the shared path. The matched Tweedie cases still beat sdmTMB here, but
+the original Rust Tweedie path captures most of that win already.
+
+The next gate was a model that changes the latent structure: Tweedie with a
+spatiotemporal AR(1) field. The results below test whether the likelihood, mode,
+derivatives, and factorization can be reused and whether that translates into
+wall-clock savings on a realistic problem.
+For an occasional fit, a fraction of a second is unlikely to justify the port.
+For an MSE, simulation, or sensitivity grid with thousands of fits, modest
+per-fit gains may matter if the workflow also avoids duplicated model and
+diagnostics maintenance. Cross-platform packaging, richer latent structures,
+standard errors, and a stable interface remain costs; TMB already handles
+those for a broader class of models.
+
+## Spatiotemporal test: stationary AR(1) for Pacific cod
+
+This test matches the upstream [README spatiotemporal example](https://github.com/sdmTMB/sdmTMB/blob/13c6cd3e58479bb8e42079cd782c6f73a22adb63/README.Rmd#L297-L312):
+Tweedie/log, `density ~ s(depth, k = 5)`, 2,143 Pacific cod observations, a
+205-vertex mesh, one time-varying field and no separate spatial intercept
+field. It retains all 15 years from 2003 to 2017, including six unsampled
+years, so the fitted correlation refers to one year. The latent system has
+3,075 field coefficients plus three penalized smoother coefficients.
+
+The Rust model keeps the existing scalar Tweedie likelihood and dispersion
+and power transformations. The changes are the year-indexed observation
+projector, a block-tridiagonal Markov precision, and one correlation
+parameter. The same nested observation AD, damped Newton mode search,
+numeric sparse factorization, triangular solves, implicit mode derivative
+and Laplace gradient are reused. R still assembles the symbolic pattern
+and tests a small set of spatial/time orderings; it chooses the one with
+the lowest structural factorization work proxy.
+
+Let $\mathcal Q$ be the marginal spatial precision and
+$\rho=2\,\operatorname{logit}^{-1}(a)-1$, the upstream transformation of
+`ar1_phi`. The first annual field has covariance $\mathcal Q^{-1}$.
+Every later field is centered at $\rho$ times the previous one with
+innovation covariance $(1-\rho^2)\mathcal Q^{-1}$. In the joint
+precision the two end diagonals, interior diagonals, and adjacent
+off-diagonals therefore multiply $\mathcal Q$ by
+$1/(1-\rho^2)$, $(1+\rho^2)/(1-\rho^2)$, and
+$-\rho/(1-\rho^2)$, respectively. The stationary convention is matched to
+[sdmTMB's RTMB field density](https://github.com/sdmTMB/sdmTMB/blob/13c6cd3e58479bb8e42079cd782c6f73a22adb63/R/rtmb-effects.R#L32-L79).
+A Rust test independently checks the precision's quadratic form against
+the stationary innovations for negative, zero, and positive correlation.
+
+```{r}
+#| label: ar1-load
+#| include: false
+ar_dir <- "results/ar1-speed"
+stopifnot(file.exists(file.path(ar_dir, "status.txt")))
+ar_read <- function(name) read.csv(file.path(ar_dir, paste0(name, ".csv")))
+ar_t <- ar_read("median")
+ar_s <- ar_read("setup")
+ar_p <- ar_read("fit-summary")
+ar_c <- ar_read("checks")
+ar_e <- ar_read("extra-checks")
+ar_trials <- ar_read("timings") |> filter(phase == "optimization")
+ar_grad <- ar_read("convergence")
+ar_profile <- ar_read("component-profile")
+ar_chol <- ar_read("cholmod") |> group_by(kernel) |>
+  summarise(ms = 1000 * median(seconds), .groups = "drop")
+ar_old <- read.csv("results/ar1/median.csv")
+fit_sec <- function(tab, name) tab$seconds[tab$engine == name & tab$phase == "optimization"]
+rust_time <- fit_sec(ar_t, "Rust")
+tmb_time <- fit_sec(ar_t, "sdmTMB")
+```
+
+**The optimized Rust fit took `r sprintf("%.1f", rust_time)` s, compared with
+`r sprintf("%.1f", tmb_time)` s for sdmTMB**, using the median of three
+optimizations per engine. That is a `r sprintf("%.2f", tmb_time/rust_time)`×
+speedup for this example. The earlier Rust implementation took
+`r sprintf("%.1f", fit_sec(ar_old, "Rust"))` s in a separate run.
+Rust trial times ranged from `r sprintf("%.1f to %.1f", min(ar_trials$seconds[ar_trials$engine=="Rust"]), max(ar_trials$seconds[ar_trials$engine=="Rust"]))` s.
+The sdmTMB range was `r sprintf("%.1f to %.1f", min(ar_trials$seconds[ar_trials$engine=="sdmTMB"]), max(ar_trials$seconds[ar_trials$engine=="sdmTMB"]))` s.
+
+```{r}
+#| label: tbl-ar1-timing
+#| tbl-cap: "Matched AR(1) timings in seconds. Median optimization and warm evaluation are reported separately from single setup and first-evaluation measurements; shared mesh construction is excluded."
+ar_t |> pivot_wider(names_from = phase, values_from = seconds) |>
+  left_join(ar_s |> select(engine, setup_seconds, first_seconds), by = "engine") |>
+  gt() |> cols_label(engine = "Engine", optimization = "Optimization",
+    `objective + gradient` = "Warm likelihood and gradient",
+    setup_seconds = "Setup", first_seconds = "First evaluation") |>
+  fmt_number(columns = where(is.numeric), decimals = 3)
+```
+
+```{r}
+#| label: tbl-ar1-fit
+#| tbl-cap: "The annual AR(1) correlation and its local delta-method standard error, calculated with the same outer observed-information approximation. This is not prediction or index uncertainty."
+ar_p |> gt() |> cols_label(engine="Engine", objective="Negative log likelihood",
+  rho="Annual correlation", rho_se="Local SE of correlation",
+  min_outer_hessian="Minimum outer Hessian eigenvalue") |>
+  fmt_number(columns=where(is.numeric), decimals=6)
+```
+
+```{r}
+#| label: tbl-ar1-parity
+#| tbl-cap: "Absolute differences from sdmTMB at the same parameters, including negative and near-high correlations."
+ar_c |> gt() |> cols_label(point="Test point", rho="Annual correlation",
+  objective_abs="Likelihood difference", gradient_max_abs="Largest gradient difference") |>
+  fmt_number(columns=rho, decimals=3) |>
+  fmt_scientific(columns=c(objective_abs,gradient_max_abs), decimals=2)
+```
+
+Both optimizers used the same parameter starts, bounds and stopping rules. All
+six fits converged. The largest outer gradient component across the fits was
+`r sprintf("%.2g", max(ar_grad$max_score))`, and both fitted outer Hessians
+were positive definite. Across seven common parameter vectors, the largest
+absolute differences in the objective and its gradient were
+`r sprintf("%.2g", max(ar_c$objective_abs))` and
+`r sprintf("%.2g", max(ar_c$gradient_max_abs))`. At common fitted parameters,
+all 3,078 conditional effects agreed within `r sprintf("%.2g", ar_e$mode_error)`
+and fitted link predictions agreed within `r sprintf("%.2g", ar_e$link_error)`.
+The centered finite-difference check of the correlation score differed by
+`r sprintf("%.2g", ar_e$rho_fd_error)`. The timed optimization includes the
+optimizer's refinement steps. Setup and the separate calculations of standard
+errors are excluded. Warm evaluation times use five batches of three distinct
+points. Both engines retain their own working state between calls.
+
+### Where the AR(1) speedup came from
+
+1. **Start each conditional fit from the last converged field.** Nearby outer
+   parameters usually give similar fields. Each Rust objective keeps its own
+   field, checks the conditional score against $10^{-9}$, and retries from zero
+   if the warm solve fails.
+2. **Factor one year's spatial precision for the prior.** With $T$ years and
+   $m$ vertices per year, the field log determinant equals
+   $T\log|\mathcal Q| - m(T-1)\log(1-\rho^2)$. The independent smoother
+   contributes its own diagonal log determinant. This replaces a factorization
+   over 3,078 effects with a 205-vertex spatial factor and a scalar adjustment.
+3. **Reuse the fitted Hessian factor for the posterior derivative.** A reverse
+   pass through the numeric Cholesky factor calculates the log determinant's
+   sensitivity to each stored matrix entry. Combining these sensitivities with
+   the Hessian derivatives includes the response of the fitted field to each
+   outer parameter. This removes a second factorization carrying all parameter
+   derivatives.
+
+```{r}
+#| label: tbl-ar1-profile
+#| tbl-cap: "Cumulative Rust changes. Median seconds per joint likelihood and gradient evaluation over three points in three trials. Each trial starts with an empty field cache. Component times cover the indicated operations only."
+variants <- c(original="Original calculation", warm_only="Add warm starts",
+              warm_prior="Add separable prior", all="Add posterior factor reuse")
+ar_profile |> group_by(variant) |>
+  summarise(across(c(seconds, inner_steps, mode_factor, prior_logdet, posterior_logdet),
+                   median), .groups = "drop") |>
+  arrange(match(variant, names(variants))) |> mutate(variant = unname(variants[variant])) |>
+  gt() |> cols_label(variant="Rust calculation", seconds="Entire evaluation (s)",
+    inner_steps="Newton steps", mode_factor="Newton factors (s)",
+    prior_logdet="Prior log determinant (s)", posterior_logdet="Posterior log determinant and derivative (s)") |>
+  fmt_number(columns=c(seconds, mode_factor, prior_logdet, posterior_logdet), decimals=4)
+```
+
+The profile uses the fitted point, a nearby point, and a negative correlation.
+Each variant was compared to the original calculation, including the full
+field, across forward and reverse evaluation orders. In the optimized variant,
+Newton factorizations still take the largest share. A separate test fixed the
+fitted Hessian, ordering, and symbolic analysis, then timed repeated numeric
+updates with CHOLMOD. The median update took
+`r sprintf("%.1f", ar_chol$ms[ar_chol$kernel=="simplicial"])` ms with the
+simplicial algorithm and `r sprintf("%.1f", ar_chol$ms[ar_chol$kernel=="supernodal"])`
+ms with the supernodal algorithm. Both returned the same log determinant to
+$10^{-6}$ and solved the test system to a maximum residual below $10^{-7}$.
+An end-to-end test of supernodal Newton steps on a larger mesh would establish
+whether that kernel saves time after accounting for data movement. The measured
+production fits above use Rust numeric factors throughout.
+[Matrix Cholesky documentation](https://stat.ethz.ch/R-manual/R-devel/library/Matrix/html/Cholesky-methods.html)
+
+Raw trials, component times, numerical checks and the R session are in
+`results/ar1-speed/`. The earlier matched run is in `results/ar1/`.
 
 ## Actual sdmTMB examples
 
@@ -247,12 +499,13 @@ recovery, challenging boundary cases and large-mesh tests remain useful before
 production release. The current Tweedie kernel supports at most 16 outer
 parameters and one univariate smoother, with one isotropic spatial field.
 
-The source archive passed `R CMD check --no-manual` with **Status: OK**,
-including help cross-references, examples, installed-package tests, and rebuilding
-all 26 vignette outputs. Five Rust unit tests passed without compiler warnings.
-The standalone Quarto render executes a fresh package fit and verifies its
-optimizer exit, gradient and Hessian. Structural HTML checks passed; a manual
-browser layout/accessibility review was not performed.
+The updated AR(1) package passed `R CMD check --no-manual`, including examples,
+installed-package tests, and rebuilding all 26 vignettes. All eight Rust tests
+and 42 installed-package expectations passed. The installed R function also
+fit the full Pacific cod AR(1) example from its default start. It returned
+2,143 finite fitted means, an outer gradient below $2\times10^{-8}$, and a
+positive definite outer Hessian. The independent Quarto render below also
+checks optimizer exit, gradient and Hessian on the documented spatial example.
 
 ## Input compatibility and package use
 
@@ -290,8 +543,8 @@ included; only macOS ARM64 was tested here.
 
 ## Help files, vignettes and repository
 
-The local repository contains package source, a Cargo crate, tests, timing
-scripts, raw measurements, and this Quarto report. No remote was created.
+The repository contains the R package, Rust source, tests, timing scripts,
+raw measurements, and this Quarto report. [sdmRust on GitHub](https://github.com/jimianelli/sdmRust)
 
 There are 26 companion vignettes following the upstream topic structure. Every
 vignette has a functionality comparison and a measured sdmTMB/sdmRust table.
@@ -314,6 +567,10 @@ Rust functions. The package maintainer identity follows the local Git author con
 R CMD INSTALL .
 cargo test --offline
 Rscript --vanilla scripts/benchmark.R
+cargo build --release --offline
+Rscript --vanilla scripts/benchmark-laplace.R
+Rscript --vanilla scripts/benchmark-ar1.R
+Rscript --vanilla scripts/profile-ar1.R
 R CMD build .
 R CMD check --no-manual sdmRust_0.2.0.tar.gz
 quarto render report.qmd

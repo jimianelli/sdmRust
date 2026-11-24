@@ -27,7 +27,7 @@ sdmrust_load <- function(
 # Use Matrix/CHOLMOD once for a fill-reducing permutation and the
 # symbolic envelope of Q and Q + A'A/sigma^2. Neither numeric factor
 # at the fitted parameters is computed by Matrix in the Rust objective.
-sdmrust_sparse_pack <- function(A, M, y, X) {
+sdmrust_sparse_pack <- function(A, M, y, X, last = integer(), block_size = NULL) {
   m <- ncol(A)
   lower <- function(z) Matrix::drop0(Matrix::forceSymmetric(z, uplo = "L"))
   mats <- lapply(c(M, list(Matrix::crossprod(A))), lower)
@@ -40,8 +40,31 @@ sdmrust_sparse_pack <- function(A, M, y, X) {
   diag(graph) <- 0
   diag(graph) <- Matrix::rowSums(abs(graph)) + 1
   graph <- Matrix::drop0(graph)
-  sym <- Matrix::Cholesky(graph, perm = TRUE, LDL = FALSE, super = FALSE)
+  order_factor <- function(z) Matrix::Cholesky(z, perm = TRUE, LDL = FALSE, super = FALSE)
+  sym <- order_factor(graph)
   perm <- if (length(sym@perm)) sym@perm + 1L else seq_len(m)
+  order_cost <- function(ch) sum(as.double(ch@colcount)^2)
+  if (!is.null(block_size)) {
+    field <- setdiff(seq_len(m), last)
+    nt <- length(field) %/% block_size
+    best <- order_cost(sym)
+    spatial <- order_factor(graph[seq_len(block_size), seq_len(block_size)])
+    spatial_order <- if (length(spatial@perm)) spatial@perm + 1L else seq_len(block_size)
+    idx <- outer(spatial_order, seq_len(nt) - 1L, function(i, j) i + block_size * j)
+    # Check structural cost before choosing generic AMD or time/space blocking.
+    candidates <- list(c(setdiff(perm, last), last),
+                       c(as.integer(idx), last), c(as.integer(t(idx)), last))
+    for (candidate in candidates) {
+      gp <- lower(as(graph, "generalMatrix")[candidate, candidate])
+      ch <- Matrix::Cholesky(gp, perm = FALSE, LDL = FALSE, super = FALSE)
+      cost <- order_cost(ch)
+      if (cost < best) {
+        best <- cost
+        perm <- candidate
+        sym <- ch
+      }
+    }
+  }
   L <- Matrix::expand1(sym, "L")
   cp <- L@p
   rows <- L@i
@@ -90,7 +113,12 @@ sdmrust_sparse_pack <- function(A, M, y, X) {
 #'   Gaussian/identity with a field, or Tweedie/log with a field.
 #' @param mesh An sdmTMBmesh object with the same observation rows.
 #' @param spatial Either on or off.
-#' @param backend Sparse by default. Dense is retained as a Gaussian test oracle.
+#' @param backend Sparse by default. Dense is a Gaussian test oracle. For Gaussian
+#'   models, `laplace` tests the shared general-purpose spatial engine.
+#' @param time For a spatiotemporal fit, the name of the numeric year column.
+#' @param extra_time Unobserved years to retain in the latent AR(1) sequence.
+#' @param spatiotemporal Either `"off"` or `"ar1"` (experimental). AR(1)
+#'   requires Tweedie/log and `spatial = "off"`.
 #' @return A version-specific numerical data list for [sdmrust_objective()].
 #' @export
 sdmrust_prepare <- function(
@@ -99,9 +127,13 @@ sdmrust_prepare <- function(
   family = gaussian(),
   mesh = NULL,
   spatial = if (is.null(mesh)) "off" else "on",
-  backend = c("sparse", "dense")
+  backend = c("sparse", "dense", "laplace"),
+  time = NULL,
+  extra_time = NULL,
+  spatiotemporal = c("off", "ar1")
 ) {
   backend <- match.arg(backend)
+  spatiotemporal <- match.arg(spatiotemporal)
   if (!inherits(formula, "formula") || !is.data.frame(data)) {
     stop("Supply a formula and data frame")
   }
@@ -112,6 +144,12 @@ sdmrust_prepare <- function(
     stop("Spatial models require a mesh")
   }
   fam <- family$family
+  if (spatiotemporal == "ar1") {
+    if (backend == "dense") stop("AR(1) requires a sparse Laplace backend")
+    return(sdmrust_prepare_laplace(formula, data, family, mesh, spatial,
+                                   time = time, extra_time = extra_time, spatiotemporal = "ar1"))
+  }
+  if (!is.null(time) || !is.null(extra_time)) stop("Time arguments require spatiotemporal = 'ar1'")
   if (fam == "tweedie") {
     return(sdmrust_prepare_tweedie(formula, data, family, mesh, spatial))
   }
@@ -122,6 +160,10 @@ sdmrust_prepare <- function(
     stop(
       "Supported: Bernoulli/logit without fields; Gaussian/identity or Tweedie/log with an isotropic spatial field"
     )
+  }
+  if (backend == "laplace") {
+    if (fam != "gaussian") stop("Use the Laplace backend for a spatial Gaussian model")
+    return(sdmrust_prepare_laplace(formula, data, family, mesh, spatial))
   }
   mf <- model.frame(formula, data, na.action = na.fail)
   if (!is.null(model.offset(mf))) {
@@ -201,14 +243,15 @@ sdmrust_prepare <- function(
 
 #' Construct a Rust marginal likelihood and gradient
 #' @param prepared A list returned by [sdmrust_prepare()].
-#' @return A list containing fn, gr, evaluate and prepared; Tweedie also includes
-#'   diagnostics returning the conditional score, iteration count and mode.
+#' @return A list containing fn, gr, evaluate and prepared. Tweedie
+#'   (and Gaussian with `backend = 'laplace'`) include diagnostics returning
+#'   the conditional score, iteration count and mode.
 #' @export
 sdmrust_objective <- function(prepared) {
   d <- prepared
   stopifnot(inherits(d, "sdmrust_data"))
-  if (d$family == "tweedie") {
-    return(sdmrust_tweedie_objective(d))
+  if (d$family == "tweedie" || identical(d$backend, "laplace")) {
+    return(sdmrust_laplace_objective(d))
   }
   k <- d$p + if (d$family == "gaussian") 3L else 0L
   evaluate <- function(theta) {
@@ -304,9 +347,13 @@ sdmRust <- function(
   mesh = NULL,
   spatial = if (is.null(mesh)) "off" else "on",
   start = NULL,
-  backend = c("sparse", "dense")
+  backend = c("sparse", "dense", "laplace"),
+  time = NULL,
+  extra_time = NULL,
+  spatiotemporal = c("off", "ar1")
 ) {
-  d <- sdmrust_prepare(formula, data, family, mesh, spatial, match.arg(backend))
+  d <- sdmrust_prepare(formula, data, family, mesh, spatial, match.arg(backend),
+                       time, extra_time, match.arg(spatiotemporal))
   obj <- sdmrust_objective(d)
   if (is.null(start)) {
     start <- if (d$family == "tweedie") d$start else rep(0, d$p)
@@ -332,6 +379,7 @@ sdmRust <- function(
       objective = obj,
       coefficients = setNames(opt$par[seq_len(d$p)], colnames(d$X)),
       max_gradient = grad,
+      rho = if (isTRUE(d$ar1)) 2 * plogis(opt$par[d$p + 5L]) - 1 else NULL,
       hessian = H,
       pos_def_hessian = pd
     ),
@@ -367,16 +415,17 @@ predict.sdmRust <- function(object, newdata = NULL, ...) {
   if (d$family == "binomial") {
     return(plogis(eta))
   }
-  if (d$family == "tweedie") {
+  if (d$family == "tweedie" || identical(d$backend, "laplace")) {
     if (!is.null(newdata)) {
-      stop("Tweedie new-location prediction is not implemented")
+      stop("Laplace new-location prediction is not implemented")
     }
     k <- length(theta)
     z <- object$objective$diagnostics(theta)
     u <- z[-seq_len(k + 3L)]
     original <- numeric(d$m)
     original[d$perm] <- u
-    return(exp(eta + as.numeric(d$B %*% original)))
+    eta <- eta + as.numeric(d$B %*% original)
+    return(if (d$family == "tweedie") exp(eta) else eta)
   }
   if (!is.null(newdata)) {
     stop(

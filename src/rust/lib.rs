@@ -1,4 +1,5 @@
 // Forward derivatives through exact Gaussian integration.
+mod laplace;
 mod sparse;
 mod tweedie;
 

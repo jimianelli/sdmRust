@@ -1,0 +1,17 @@
+"engine","phase","trial","seconds"
+"Rust","optimization",1,58.848
+"sdmTMB","optimization",1,25.981
+"sdmTMB","optimization",2,43.998
+"Rust","optimization",2,58.81
+"Rust","optimization",3,58.661
+"sdmTMB","optimization",3,44.021
+"Rust","objective + gradient",1,0.940666666666668
+"sdmTMB","objective + gradient",1,0.494333333333335
+"sdmTMB","objective + gradient",2,0.49466666666666
+"Rust","objective + gradient",2,0.938666666666677
+"Rust","objective + gradient",3,0.947666666666673
+"sdmTMB","objective + gradient",3,0.488
+"sdmTMB","objective + gradient",4,0.48733333333333
+"Rust","objective + gradient",4,0.948666666666668
+"Rust","objective + gradient",5,0.920333333333322
+"sdmTMB","objective + gradient",5,0.491000000000004

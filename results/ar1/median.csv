@@ -1,0 +1,5 @@
+"engine","phase","seconds"
+"Rust","objective + gradient",0.940666666666668
+"sdmTMB","objective + gradient",0.491000000000004
+"Rust","optimization",58.81
+"sdmTMB","optimization",43.998

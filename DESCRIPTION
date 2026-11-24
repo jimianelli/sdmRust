@@ -3,7 +3,8 @@ Title: Sparse Spatial Models with a Rust Numerical Backend
 Version: 0.2.0
 Authors@R: person("Jim", "Ianelli", role = c("aut", "cre"), email = "jim.ianelli@gmail.com")
 Description: Fits Bernoulli regressions, Gaussian spatial models, and
-    Tweedie spatial models with an optional penalized depth smoother.
+    Tweedie spatial models with an optional penalized depth smoother. Also
+    provides an experimental stationary Tweedie AR(1) spatial field.
     Likelihoods, sparse numeric Cholesky factors, random-effect modes and
     Laplace derivatives are evaluated in Rust. Reuses the mesh and formula
     conventions of 'sdmTMB'. Includes matched benchmarks and reference

@@ -1,0 +1,1 @@
+AR(1) matched real-data likelihood, gradient, modes, convergence, estimates and local rho SE checks passed.
