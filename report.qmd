@@ -110,6 +110,97 @@ data, verify its checksum, refit and draw the maps. The script also accepts a
 local copy of the source RDA. It uses GMT 6 and Ghostscript with sdmRust, AKsf, sf,
 maps, fmesher, Matrix, dplyr and digest. Set `GMT_BIN` to select a GMT executable.
 
+### How fast do the three packages fit the pollock models? {#sec-bering-pollock-speed}
+
+The test uses the two 2023 biomass responses behind the maps, with the same 492
+locations, 147-vertex mesh and coordinate units for all three packages. For each
+age group, each package estimates an intercept, a spatial field standard deviation
+and range, and a Tweedie dispersion and power. All three use a log link, an
+isotropic Matérn field and a Laplace marginal likelihood.
+
+```{r}
+#| label: pollock-speed-data
+#| include: false
+pollock_trials <- read.csv("results/bering-pollock-speed/fits.csv") |>
+  mutate(age = factor(age, c("younger", "older"), c("1–3", "4–15")),
+         engine = factor(engine, c("sdmRust", "tinyVAST", "sdmTMB")))
+stopifnot(nrow(pollock_trials) == 72L,
+          all(count(pollock_trials, age, engine, phase)$n == 6L),
+          all(pollock_trials$optimizer_code == 0, pollock_trials$max_gradient < 1e-4,
+              pollock_trials$min_hessian_eigenvalue > 0))
+pollock_times <- pollock_trials |>
+  summarise(med = median(seconds), low = min(seconds), high = max(seconds),
+            .by = c(age, engine, phase)) |>
+  mutate(interval = sprintf("%.4f (%.3f–%.3f)", med, low, high)) |>
+  select(age, engine, phase, med, interval) |>
+  pivot_wider(names_from = phase, values_from = c(med, interval)) |>
+  mutate(ratio = med_Repeat / med_Repeat[engine == "sdmRust"], .by = age) |>
+  arrange(age, engine)
+```
+
+**tinyVAST had the shortest median fit time for both age groups**, in both the
+first and repeat fits. On repeat fits it used 22% less time than sdmRust for
+ages 1–3 and 40% less for ages 4–15. sdmRust used 16% less time than sdmTMB
+for ages 1–3. Their repeat medians for ages 4–15 were only 5 ms apart, with
+overlapping trial ranges.
+
+```{r}
+#| label: tbl-pollock-speed
+#| echo: false
+#| tbl-cap: "Wall-clock seconds per complete fit. Each entry gives the median and the minimum–maximum across six independent R sessions. The ratio divides the package’s repeat-fit median by the sdmRust repeat-fit median for the same age group."
+pollock_times |>
+  select(age, engine, interval_First, interval_Repeat, ratio) |>
+  gt() |>
+  cols_label(age = "Ages", engine = "Package", interval_First = "First fit (s)",
+             interval_Repeat = "Repeat fit (s)", ratio = "Repeat / sdmRust") |>
+  fmt_number(ratio, decimals = 2)
+```
+
+Each timing starts immediately before the package fit call and stops when it returns.
+It includes package-specific setup, optimization and the package’s normal
+post-fit Hessian or uncertainty work. The first fit starts in a fresh R process
+with the namespaces loaded. The repeat fit rebuilds the model in that same
+process using the original data and package starting values. The order of engines
+was balanced across six trials, the age-group order alternated, and all fits ran
+serially with one numerical thread on an Apple M4 Max. Input preparation, the
+shared mesh, package loading, mapping and independent validation were outside
+the clock.
+
+sdmRust and sdmTMB used their standard spatial Tweedie fitting calls. tinyVAST
+used a single spatial field (`space_term = ""`) on the same triangulation and one
+post-optimization Newton step. The default tinyVAST fit for ages 1–3 had a maximum
+gradient of 0.00075 in the pilot. The timed call includes the extra step to meet
+the common 0.0001 threshold. Starting values, optimizer paths and the scope of
+post-fit reporting follow each package, so the elapsed times describe the R
+package calls. [tinyVAST source used in the test](https://github.com/vast-lib/tinyVAST/tree/1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b)
+
+```{r}
+#| label: tbl-pollock-estimates
+#| echo: false
+#| tbl-cap: "Fitted pollock models on common parameter scales. Values are from the first fit of trial 1. Range is in kilometres, spatial standard deviation is on the log scale, and NLL is the negative Laplace marginal log likelihood."
+pollock_trials |>
+  filter(trial == 1, phase == "First") |> arrange(age, engine) |>
+  select(age, engine, intercept, range_km, field_sd, dispersion, power, nll) |>
+  gt() |> cols_label(age = "Ages", engine = "Package", intercept = "Intercept",
+                     range_km = "Range (km)", field_sd = "Spatial SD",
+                     dispersion = "Dispersion", power = "Power", nll = "NLL") |>
+  fmt_number(columns = c(intercept, range_km, field_sd, dispersion, power, nll), decimals = 3)
+```
+
+All 72 fits returned optimizer code 0 and positive-definite outer Hessians.
+The largest absolute gradient was `r formatC(max(pollock_trials$max_gradient), format="e", digits=1)`.
+Across all runs, the maximum absolute difference from sdmRust was
+`r formatC(max(pollock_trials$abs_nll_difference), format="e", digits=1)` in NLL and
+`r formatC(max(pollock_trials$max_abs_difference_kg_ha), format="g", digits=2)` kg/ha
+in fitted biomass at the survey locations.
+
+To reproduce the test, run `Rscript --vanilla scripts/benchmark-bering-pollock.R`
+from the repository root. Supply the pinned survey RDA as an optional argument
+for an offline run. The benchmark imports the data preparation function from the
+mapping script above. [Benchmark script](scripts/benchmark-bering-pollock.R) ·
+[All 72 fits and numerical checks](results/bering-pollock-speed/fits.csv) ·
+[R and package versions](results/bering-pollock-speed/environment.txt)
+
 ## Can one Rust engine handle both models?
 
 **Yes, for this class of model.** Gaussian and Tweedie now use one Rust

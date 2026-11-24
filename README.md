@@ -76,6 +76,9 @@ biomass and sdmRust spatial Tweedie fits. Both figures compare ages 1â€“3 and 4â
 using tinyVAST observations from 492 locations, survey weights at age and a common
 viridis scale centered on 100 kg/ha. [View the maps and reproduction script](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-maps)
 
+The same two models were timed in sdmRust, tinyVAST and sdmTMB with six trials
+per package and age group. [Compare pollock fit times and estimates](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-speed)
+
 * `report.qmd` and `report.html`: methods, validation, current timings and limits.
 * `browseVignettes('sdmRust')`: 26 sdmTMB companion vignettes, each with a
   functionality comparison and measured sdmTMB/sdmRust table. Core vignettes run

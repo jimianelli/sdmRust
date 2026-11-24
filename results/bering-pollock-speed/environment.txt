@@ -1,0 +1,16 @@
+R version 4.6.1 (2026-06-24)
+aarch64-apple-darwin23
+macOS Golden Gate 27.2.1
+BLAS libRblas.0.dylib
+sdmRust 0.2.0
+tinyVAST 1.6.4
+sdmTMB 1.2.0.9026
+TMB 1.9.25
+RTMB 1.9
+Matrix 1.7.5
+fmesher 0.8.0
+AKsf 0.1.0
+OMP_NUM_THREADS = 1 in all fit processes
+VECLIB_MAXIMUM_THREADS = 1 in all fit processes
+OPENBLAS_NUM_THREADS = 1 in all fit processes
+MKL_NUM_THREADS = 1 in all fit processes

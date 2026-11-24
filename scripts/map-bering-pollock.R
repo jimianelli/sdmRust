@@ -2,45 +2,44 @@
 library(dplyr)
 library(sf)
 
-args <- commandArgs(trailingOnly = TRUE)
-if (length(args) > 1L) stop("Supply at most one path to the tinyVAST RDA")
-revision <- "1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b"
-filename <- "bering_sea_pollock_ages.rda"
-if (length(args)) {
-  source_file <- args[[1L]]
-} else {
-  source_file <- tempfile(fileext = ".rda")
-  url <- paste("https://raw.githubusercontent.com/vast-lib/tinyVAST", revision,
-               "data", filename, sep = "/")
-  download.file(url, source_file, mode = "wb")
-}
-stopifnot(digest::digest(file = source_file, algo = "sha256") ==
-            "f0519069140d7e112e190190f9a6897fd495b347479b47a50acdea860647d770")
-input <- new.env(parent = emptyenv())
-load(source_file, envir = input)
-survey <- filter(input$bering_sea_pollock_ages, Year == 2023L)
-stopifnot(nrow(survey) > 0L, all(is.finite(as.matrix(survey))),
-          all(survey$Abundance_per_hectare >= 0), all(survey$Age %in% 1:15),
-          !anyDuplicated(survey[c("Lon", "Lat", "Age")]),
-          all(count(survey, Lon, Lat)$n == 15L))
+pollock_sites <- function(source_file = NULL) {
+  revision <- "1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b"
+  filename <- "bering_sea_pollock_ages.rda"
+  if (is.null(source_file)) {
+    source_file <- tempfile(fileext = ".rda")
+    url <- paste("https://raw.githubusercontent.com/vast-lib/tinyVAST", revision,
+                 "data", filename, sep = "/")
+    download.file(url, source_file, mode = "wb")
+  }
+  stopifnot(digest::digest(file = source_file, algo = "sha256") ==
+              "f0519069140d7e112e190190f9a6897fd495b347479b47a50acdea860647d770")
+  input <- new.env(parent = emptyenv())
+  load(source_file, envir = input)
+  survey <- filter(input$bering_sea_pollock_ages, Year == 2023L)
+  stopifnot(nrow(survey) > 0L, all(is.finite(as.matrix(survey))),
+            all(survey$Abundance_per_hectare >= 0), all(survey$Age %in% 1:15),
+            !anyDuplicated(survey[c("Lon", "Lat", "Age")]),
+            all(count(survey, Lon, Lat)$n == 15L))
 
-# Table 16, 2023 bottom-trawl survey mean kg per fish at ages 1 to 15+:
-# https://github.com/noaa-afsc/EBS_pollock/blob/27ed5f740310c9fff8ac963e08d9ed4c069af6a0/safe-report/tables/021-tbl-bts-historical-weights.csv
-kg_per_fish <- c(0.015, 0.106, 0.283, 0.416, 0.536, 0.657, 0.812, 0.955,
-                 0.968, 1.013, 1.179, 1.200, 1.414, 1.759, 1.487)
-sites <- survey |>
-  mutate(kg_ha = Abundance_per_hectare * kg_per_fish[Age]) |>
-  summarise(younger = sum(kg_ha[Age <= 3L]),
-            older = sum(kg_ha[Age >= 4L]), .by = c(Lon, Lat)) |>
-  arrange(Lat, Lon)
-crs <- AKsf::proj_aksf()
-xy <- sites |> st_as_sf(coords = c("Lon", "Lat"), crs = 4326) |>
-  st_transform(crs) |> st_coordinates()
-sites <- mutate(sites, X = xy[, "X"] / 1000, Y = xy[, "Y"] / 1000)
-mesh <- sdmRust::make_mesh(sites, c("X", "Y"), cutoff = 70)
+  # Table 16, 2023 bottom-trawl survey mean kg per fish at ages 1 to 15+:
+  # https://github.com/noaa-afsc/EBS_pollock/blob/27ed5f740310c9fff8ac963e08d9ed4c069af6a0/safe-report/tables/021-tbl-bts-historical-weights.csv
+  kg_per_fish <- c(0.015, 0.106, 0.283, 0.416, 0.536, 0.657, 0.812, 0.955,
+                   0.968, 1.013, 1.179, 1.200, 1.414, 1.759, 1.487)
+  sites <- survey |>
+    mutate(kg_ha = Abundance_per_hectare * kg_per_fish[Age]) |>
+    summarise(younger = sum(kg_ha[Age <= 3L]),
+              older = sum(kg_ha[Age >= 4L]), .by = c(Lon, Lat)) |>
+    arrange(Lat, Lon)
+  crs <- AKsf::proj_aksf()
+  xy <- sites |> st_as_sf(coords = c("Lon", "Lat"), crs = 4326) |>
+    st_transform(crs) |> st_coordinates()
+  mutate(sites, X = xy[, "X"] / 1000, Y = xy[, "Y"] / 1000)
+}
+
+pollock_mesh <- function(sites) sdmRust::make_mesh(sites, c("X", "Y"), cutoff = 70)
 groups <- c(younger = "Ages 1–3", older = "Ages 4–15")
 
-fit_group <- function(group) {
+fit_group <- function(group, sites, mesh) {
   data <- mutate(sites, observed = .data[[group]])
   fit <- sdmRust::sdmRust(observed ~ 1, data = data, mesh = mesh,
                          family = sdmRust::tweedie(link = "log"))
@@ -72,13 +71,8 @@ fit_group <- function(group) {
   list(field = field, intercept = intercept,
        diagnostics = mutate(diagnostics, projection_relative_error = error))
 }
-fits <- lapply(names(groups), fit_group)
-names(fits) <- names(groups)
 
 # Build grids in scratch space. GMT_BIN can select a specific GMT 6 installation.
-out <- file.path("results", "bering-pollock-maps")
-dir.create(out, recursive = TRUE, showWarnings = FALSE)
-out <- normalizePath(out)
 gmt_bin <- Sys.getenv("GMT_BIN", unset = "gmt")
 gmt <- function(..., stdout = "") {
   status <- system2(gmt_bin, shQuote(c(...)), stdout = stdout)
@@ -88,7 +82,7 @@ write_xyz <- function(x, file) {
   write.table(x, file = file, quote = FALSE, row.names = FALSE, col.names = FALSE)
 }
 
-draw_maps <- function() {
+draw_maps <- function(sites, mesh, fits, out) {
   scratch <- tempfile("sdmrust-gmt-")
   dir.create(scratch)
   previous_dir <- setwd(scratch)
@@ -128,7 +122,7 @@ draw_maps <- function() {
   gmt("grd2xyz", "wet.nc", "-s", stdout = "wet.xyz")
   nodes <- read.table("wet.xyz", col.names = c("Lon", "Lat", "wet"))
   node_xy <- nodes |> st_as_sf(coords = c("Lon", "Lat"), crs = 4326) |>
-    st_transform(crs) |> st_coordinates()
+    st_transform(AKsf::proj_aksf()) |> st_coordinates()
   basis <- fmesher::fm_basis(mesh$mesh, loc = node_xy / 1000)
   inside <- abs(Matrix::rowSums(basis) - 1) < 1e-8
   nodes <- nodes[inside, ]
@@ -207,9 +201,20 @@ draw_maps <- function() {
   }
   bind_rows(rows)
 }
-grid_summary <- draw_maps()
-diagnostics <- bind_rows(lapply(fits, "[[", "diagnostics"))
-write.csv(diagnostics, file.path(out, "fit-summary.csv"), row.names = FALSE)
-write.csv(grid_summary, file.path(out, "grid-summary.csv"), row.names = FALSE)
-print(diagnostics, width = Inf)
-print(grid_summary)
+if (sys.nframe() == 0L) {
+  args <- commandArgs(trailingOnly = TRUE)
+  if (length(args) > 1L) stop("Supply at most one path to the tinyVAST RDA")
+  sites <- pollock_sites(if (length(args)) args[[1L]])
+  mesh <- pollock_mesh(sites)
+  fits <- lapply(names(groups), fit_group, sites = sites, mesh = mesh)
+  names(fits) <- names(groups)
+  out <- file.path("results", "bering-pollock-maps")
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  out <- normalizePath(out)
+  grid_summary <- draw_maps(sites, mesh, fits, out)
+  diagnostics <- bind_rows(lapply(fits, "[[", "diagnostics"))
+  write.csv(diagnostics, file.path(out, "fit-summary.csv"), row.names = FALSE)
+  write.csv(grid_summary, file.path(out, "grid-summary.csv"), row.names = FALSE)
+  print(diagnostics, width = Inf)
+  print(grid_summary)
+}

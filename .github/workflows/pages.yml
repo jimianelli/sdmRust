@@ -7,7 +7,9 @@ on:
       - report.html
       - results/ar1-supernodal/*.csv
       - results/bering-pollock-maps/*
+      - results/bering-pollock-speed/*
       - scripts/map-bering-pollock.R
+      - scripts/benchmark-bering-pollock.R
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -29,11 +31,13 @@ jobs:
           site="$RUNNER_TEMP/site"
           tables=results/ar1-supernodal
           maps=results/bering-pollock-maps
-          mkdir -p "$site/$tables" "$site/$maps" "$site/scripts"
+          speed=results/bering-pollock-speed
+          mkdir -p "$site/$tables" "$site/$maps" "$site/$speed" "$site/scripts"
           cp report.html "$site/index.html"
           cp "$tables"/{timings,params,checks,public-api}.csv "$site/$tables/"
           cp "$maps"/{observed.png,fitted.png,fit-summary.csv,grid-summary.csv} "$site/$maps/"
-          cp scripts/map-bering-pollock.R "$site/scripts/"
+          cp "$speed"/{fits.csv,environment.txt} "$site/$speed/"
+          cp scripts/{map-bering-pollock,benchmark-bering-pollock}.R "$site/scripts/"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: ${{ runner.temp }}/site
