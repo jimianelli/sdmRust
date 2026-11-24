@@ -1,5 +1,5 @@
 RUST_LIB = rust-target/release/libsdmrust.a
-OBJECTS = init.o
+OBJECTS = init.o supernodal.o
 PKG_LIBS = $(RUST_LIB) -lm -lpthread -ldl
 
 all: $(SHLIB)

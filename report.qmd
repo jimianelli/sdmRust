@@ -53,7 +53,8 @@ That checkout uses RTMB over TMB. The Rust objective does not call TMB for
 likelihoods, mode solving, numeric factors, or derivatives. Formula processing,
 mesh creation and Tweedie smoother preparation reuse upstream code. R's Matrix
 package supplies fill-reducing permutations and symbolic factor envelopes once
-per prepared model. Numeric factorizations during Rust optimization are Rust.
+per prepared model. The default solver performs numeric factorizations in Rust.
+Stationary AR(1) fits can also use CHOLMOD for the Newton steps.
 
 ## Can one Rust engine handle both models?
 
@@ -298,13 +299,156 @@ updates with CHOLMOD. The median update took
 simplicial algorithm and `r sprintf("%.1f", ar_chol$ms[ar_chol$kernel=="supernodal"])`
 ms with the supernodal algorithm. Both returned the same log determinant to
 $10^{-6}$ and solved the test system to a maximum residual below $10^{-7}$.
-An end-to-end test of supernodal Newton steps on a larger mesh would establish
-whether that kernel saves time after accounting for data movement. The measured
-production fits above use Rust numeric factors throughout.
+The 205-vertex fits above use Rust numeric factors throughout. The larger-mesh
+experiment below measures the effect of switching the Newton steps to CHOLMOD.
 [Matrix Cholesky documentation](https://stat.ethz.ch/R-manual/R-devel/library/Matrix/html/Cholesky-methods.html)
 
 Raw trials, component times, numerical checks and the R session are in
 `results/ar1-speed/`. The earlier matched run is in `results/ar1/`.
+
+### Supernodal Newton steps on a 357-vertex mesh {#sec-supernodal}
+
+```{r}
+#| label: supernodal-data
+#| include: false
+super_dir <- "results/ar1-supernodal"
+super_read <- function(name) read.csv(file.path(super_dir, paste0(name, ".csv")))
+stopifnot(file.exists(file.path(super_dir, "status.txt")))
+st <- super_read("timings")
+sc <- super_read("checks")
+sp <- super_read("params")
+stopifnot(nrow(st)==12L, all(table(st$engine)==3L),
+          all(st$exit==0L), all(st$max_gradient<1e-4),
+          all(st$min_hessian_eigenvalue>0), all(st$latent==5358L))
+s_labels <- c(Rust="sdmRust (current)", Supernodal="sdmRust + CHOLMOD",
+              sdmTMB="sdmTMB", `Rust-direct`="Rust, matched R interface")
+s_time <- st |> group_by(engine) |>
+  summarise(across(c(setup, optimization, postfit, full), median),
+            fastest=min(full), slowest=max(full), .groups="drop") |>
+  arrange(match(engine, names(s_labels)))
+seconds <- setNames(s_time$full, s_time$engine)
+s_est <- sp |> select(engine, trial, parameter, value) |>
+  pivot_wider(names_from=parameter, values_from=value) |>
+  left_join(st, by=c("engine","trial")) |>
+  mutate(power=1+plogis(thetaf), dispersion=exp(ln_phi), range=sqrt(8)/exp(ln_kappa)) |>
+  group_by(engine) |> summarise(across(c(nll, rho, rho_se, power, dispersion, range), median),
+                                .groups="drop") |>
+  arrange(match(engine,names(s_labels)))
+```
+
+**Supernodal Newton steps cut the median full Rust fit from
+`r sprintf("%.2f", seconds["Rust"])` to `r sprintf("%.2f", seconds["Supernodal"])` s
+(`r sprintf("%.1f", 100*(1-seconds["Supernodal"]/seconds["Rust"]))`%).**
+sdmTMB completed the same fit in `r sprintf("%.2f", seconds["sdmTMB"])` s.
+CHOLMOD had the shortest optimization time, and sdmTMB spent less time on
+setup and post-fit calculations. These timings apply to this mesh and machine.
+
+All three solvers fit the same 2,143 Pacific cod observations and the same
+depth smoother. Reducing the mesh cutoff from 10 to 7 increased the number of
+spatial vertices from 205 to 357. The larger fit estimates 5,355 annual field
+coefficients over 15 years, plus three smoother coefficients. The estimated
+annual correlation increased from `r sprintf("%.3f", ar_p$rho[1])` on the
+205-vertex mesh to `r sprintf("%.3f", s_est$rho[1])` on the 357-vertex mesh
+with all three solvers.
+
+```{r}
+#| label: tbl-supernodal-times
+#| tbl-cap: "Elapsed seconds for matched complete AR(1) fits, three independent R sessions per row. Each column has its own median. The range shows the fastest and slowest complete fit. The last row is an interface control."
+s_time |> mutate(engine=unname(s_labels[engine]),
+                 span=sprintf("%.2f–%.2f", fastest, slowest)) |>
+  select(engine, setup, optimization, postfit, full, span) |>
+  gt() |> cols_label(engine="Implementation", setup="Setup (s)",
+                     optimization="Optimization (s)", postfit="Post-fit (s)",
+                     full="Full fit (s)", span="Full fit range (s)") |>
+  fmt_number(columns=c(setup, optimization, postfit, full), decimals=2)
+```
+
+The timer starts before mesh construction and stops after computing the
+observed-information Hessian, the delta-method SE for $\rho$, the conditional
+field, and all 2,143 fitted link values. Each implementation uses the same
+outer optimizer, starting parameters, bounds, and refinement procedure. The
+three main implementations rotate through the run order. The control changes
+position in each round. Each fit starts in a fresh R process. Loading sdmRust,
+compilation, and writing the results fall outside the timer. These timings use
+the sdmTMB objective with the common fitting procedure. A default sdmTMB call
+can request additional uncertainty calculations.
+
+CHOLMOD receives the same reordered lower triangle as the Rust Newton solver.
+It analyzes the sparsity pattern once per fit, gathers new Hessian values at
+each step, and applies a supernodal Cholesky factorization and solve. Rust
+computes the line search, converged-field factor, Laplace correction and
+derivatives in both versions. The opt-in implementation uses R's `.Call`
+interface so each fit can keep its CHOLMOD workspace. The current Rust solver
+uses `.C`. The fourth timing row runs the current Rust factorization through
+the same `.Call` interface as CHOLMOD, isolating the interface change.
+On that common interface, switching the Newton solver saved
+`r sprintf("%.2f", seconds["Rust-direct"]-seconds["Supernodal"])` s per fit.
+The supernodal optimizer used 42 objective calls and 48 gradient calls. The
+current Rust solver used 43 and 49. The timing therefore includes a small
+change in the optimizer's path as well as the change in linear algebra.
+
+```{r}
+#| label: tbl-supernodal-estimates
+#| tbl-cap: "Estimates from the matched fits. Range is the Matérn range in mesh coordinate units. The raw parameter table also includes both fixed coefficients and the spatial and smoother scale parameters."
+s_est |> filter(engine!="Rust-direct") |> mutate(engine=unname(s_labels[engine])) |>
+  gt() |> cols_label(engine="Implementation", nll="Negative log likelihood",
+      rho="Annual ρ", rho_se="SE of ρ", power="Tweedie power", dispersion="Dispersion",
+      range="Spatial range") |> fmt_number(columns=where(is.numeric), decimals=6)
+```
+
+Across the 12 fits, the largest absolute differences from the first sdmTMB fit
+were `r sprintf("%.2g", max(sc$nll_abs))` in negative log likelihood,
+`r sprintf("%.2g", max(sc$parameter_abs))` across the eight outer parameters,
+and `r sprintf("%.2g", max(sc$fitted_link_abs))` across the fitted link
+values. The largest outer gradient component was
+`r sprintf("%.2g", max(st$max_gradient))`. The smallest outer Hessian
+eigenvalue was `r sprintf("%.4f", min(st$min_hessian_eigenvalue))`.
+
+To fit this variant with the installed package, use the same data and formula
+as the sdmTMB example.
+
+```r
+mesh <- sdmRust::make_mesh(sdmTMB::pcod, c("X", "Y"), cutoff = 7)
+fit <- sdmRust::sdmRust(density ~ s(depth, k = 5), sdmTMB::pcod,
+  family = sdmRust::tweedie(), mesh = mesh, spatial = "off", time = "year",
+  extra_time = 2003:2017, spatiotemporal = "ar1", newton_solver = "supernodal")
+```
+
+#### Timing the ordinary package calls
+
+For a separate check of what a user experiences, each exported fitting function
+also ran once with its default starting values, optimizer and uncertainty
+settings. These times include mesh construction and stop when the fitting
+function returns. The sdmTMB call includes its usual `sdreport` calculations.
+The matched trials above give the repeated comparison under equal post-fit work.
+
+```{r}
+#| label: tbl-supernodal-api
+#| tbl-cap: "One default package call per solver on the 357-vertex mesh."
+api <- super_read("public-api")
+stopifnot(nrow(api)==3L, all(api$exit==0L), all(api$pd_hessian), all(api$max_gradient<1e-4))
+api |> mutate(engine=unname(s_labels[engine])) |>
+  select(engine, seconds, rho, rho_se, max_gradient) |>
+  gt() |> cols_label(engine="Package call", seconds="Seconds", rho="Annual ρ",
+                     rho_se="SE of ρ", max_gradient="Largest gradient component") |>
+  fmt_number(columns=seconds, decimals=2) |>
+  fmt_number(columns=c(rho,rho_se), decimals=6) |>
+  fmt_scientific(columns=max_gradient, decimals=2)
+```
+
+With the ordinary calls, CHOLMOD returned the fitted object in
+`r sprintf("%.2f", api$seconds[api$engine=="Supernodal"])` s, the current
+Rust solver in `r sprintf("%.2f", api$seconds[api$engine=="Rust"])` s, and
+sdmTMB in `r sprintf("%.2f", api$seconds[api$engine=="sdmTMB"])` s. All three
+gave the same correlation and SE to six decimal places. The difference in
+ranking across the two timing tables matters when choosing a solver. CHOLMOD
+reduced time for both Rust workflows, and sdmTMB had the shortest median for
+the matched complete fit.
+
+Run `scripts/benchmark-supernodal.R` followed by
+`scripts/benchmark-supernodal-api.R` to reproduce the comparisons. Individual
+times by phase, optimizer evaluation counts, all estimates, fit comparisons,
+the mesh checksum and session information are in `results/ar1-supernodal/`.
 
 ## Actual sdmTMB examples
 
@@ -499,9 +643,14 @@ recovery, challenging boundary cases and large-mesh tests remain useful before
 production release. The current Tweedie kernel supports at most 16 outer
 parameters and one univariate smoother, with one isotropic spatial field.
 
-The updated AR(1) package passed `R CMD check --no-manual`, including examples,
-installed-package tests, and rebuilding all 26 vignettes. All eight Rust tests
-and 42 installed-package expectations passed. The installed R function also
+Package examples, all 26 vignette rebuilds, eight Rust unit tests and 46
+installed-package expectations passed. The C and Rust compilers emitted no
+warnings. On this Mac the default package check reported OK, but its symbol
+reader could not interpret the Rust archive's embedded LLVM bitcode. Repeating
+`R CMD check --no-manual` with `UserNM="/usr/bin/nm --no-llvm-bc"` inspected
+the native symbols and reported one compiled-code warning. R flagged process
+termination symbols linked from Rust's standard library. The earlier package
+binary already linked the same three symbols. The installed R function also
 fit the full Pacific cod AR(1) example from its default start. It returned
 2,143 finite fitted means, an outer gradient below $2\times10^{-8}$, and a
 positive definite outer Hessian. The independent Quarto render below also
@@ -571,6 +720,8 @@ cargo build --release --offline
 Rscript --vanilla scripts/benchmark-laplace.R
 Rscript --vanilla scripts/benchmark-ar1.R
 Rscript --vanilla scripts/profile-ar1.R
+Rscript --vanilla scripts/benchmark-supernodal.R
+Rscript --vanilla scripts/benchmark-supernodal-api.R
 R CMD build .
 R CMD check --no-manual sdmRust_0.2.0.tar.gz
 quarto render report.qmd

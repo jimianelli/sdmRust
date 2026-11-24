@@ -64,6 +64,11 @@ with sdmTMB. Both estimated an annual correlation of 0.740 (SE 0.055).
 The report documents the prior determinant, warm starts, and sparse
 derivatives. Raw measurements are in `results/ar1-speed/`.
 
+Set `newton_solver = "supernodal"` in the same call to use Matrix's CHOLMOD
+factorization for the annual-field Newton steps. Rust still evaluates the
+Tweedie likelihood and Laplace derivatives. The report includes full-fit times
+and estimates for both Newton solvers and sdmTMB. [Larger-mesh comparison](report.qmd)
+
 ## Documentation
 
 * `report.qmd` and `report.html`: methods, validation, current timings and limits.
@@ -86,6 +91,8 @@ cargo build --release --offline
 Rscript --vanilla scripts/benchmark-laplace.R
 Rscript --vanilla scripts/benchmark-ar1.R
 Rscript --vanilla scripts/profile-ar1.R
+Rscript --vanilla scripts/benchmark-supernodal.R
+Rscript --vanilla scripts/benchmark-supernodal-api.R
 Rscript --vanilla -e 'testthat::test_local()'
 R CMD build .
 R CMD check --no-manual sdmRust_0.2.0.tar.gz

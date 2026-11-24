@@ -1,0 +1,71 @@
+
+
+processing file: report.qmd
+1/43                           
+2/43 [setup]                   
+3/43                           
+4/43 [shared-laplace-data]     
+5/43                           
+6/43 [tbl-shared-laplace]      
+7/43                           
+8/43 [tbl-shared-setup]        
+9/43                           
+10/43 [tbl-shared-validation]   
+11/43                           
+12/43 [ar1-load]                
+13/43                           
+14/43 [tbl-ar1-timing]          
+15/43                           
+16/43 [tbl-ar1-fit]             
+17/43                           
+18/43 [tbl-ar1-parity]          
+19/43                           
+20/43 [tbl-ar1-profile]         
+21/43                           
+22/43 [supernodal-data]         
+23/43                           
+24/43 [tbl-supernodal-times]    
+25/43                           
+26/43 [tbl-supernodal-estimates]
+27/43                           
+28/43 [tbl-supernodal-api]      
+29/43                           
+30/43 [tbl-tweedie]             
+31/43                           
+32/43 [tbl-gaussian]            
+33/43                           
+34/43 [tbl-binomial]            
+35/43                           
+36/43 [tbl-pattern]             
+37/43                           
+38/43 [tbl-validation]          
+39/43                           
+40/43 [executed-example]        
+41/43                           
+42/43 [environment]             
+43/43                           
+output file: report.knit.md
+
+pandoc 
+  to: html
+  output-file: report.html
+  standalone: true
+  embed-resources: true
+  section-divs: true
+  html-math-method: mathjax
+  wrap: none
+  default-image-extension: png
+  toc: true
+  
+metadata
+  document-css: false
+  link-citations: true
+  date-format: long
+  lang: en
+  title: 'sdmRust: sparse spatial models, Tweedie examples, and R package comparisons'
+  author: sdmRust contributors
+  date: '2026-11-23'
+  lightbox: true
+  
+Output created: report.html
+

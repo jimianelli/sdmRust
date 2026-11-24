@@ -5,14 +5,16 @@ Authors@R: person("Jim", "Ianelli", role = c("aut", "cre"), email = "jim.ianelli
 Description: Fits Bernoulli regressions, Gaussian spatial models, and
     Tweedie spatial models with an optional penalized depth smoother. Also
     provides an experimental stationary Tweedie AR(1) spatial field.
-    Likelihoods, sparse numeric Cholesky factors, random-effect modes and
+    An optional CHOLMOD supernodal solver handles AR(1) Newton steps.
+    Default sparse factors, likelihoods, random-effect modes and
     Laplace derivatives are evaluated in Rust. Reuses the mesh and formula
     conventions of 'sdmTMB'. Includes matched benchmarks and reference
     documentation identifying supported and pending features.
 License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Imports: Matrix, methods, stats, tools, utils, sdmTMB (>= 1.2.0.9026)
+LinkingTo: Matrix (>= 1.6-2)
+Imports: Matrix (>= 1.6-2), methods, stats, tools, utils, sdmTMB (>= 1.2.0.9026)
 Suggests: dplyr, gt, knitr, rmarkdown, testthat (>= 3.0.0), tidyr, RTMB
 VignetteBuilder: knitr
 SystemRequirements: Cargo and Rust (>= 1.82), C compiler, GNU make

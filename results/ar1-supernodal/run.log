@@ -1,0 +1,77 @@
+  engine trial vertices years observations latent setup optimization postfit
+1   Rust     1      357    15         2143   5358 2.647       40.064  10.568
+    full exit objective_calls gradient_calls  max_gradient
+1 53.279    0              43             49 2.3079092e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328261 9.43973788e-10 6236.86371 0.871579763 0.0292064424
+  engine trial vertices years observations latent setup optimization postfit
+1 sdmTMB     1      357    15         2143   5358 1.027       35.488   8.851
+    full exit objective_calls gradient_calls   max_gradient
+1 45.366    0              43             49 1.31344427e-06
+  min_hessian_eigenvalue inner_score        nll         rho       rho_se
+1            0.246328261          NA 6236.86371 0.871579763 0.0292064424
+      engine trial vertices years observations latent setup optimization
+1 Supernodal     1      357    15         2143   5358 2.555       34.232
+  postfit   full exit objective_calls gradient_calls   max_gradient
+1   9.406 46.193    0              42             48 7.08447101e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328259 9.43974898e-10 6236.86371 0.871579763 0.0292064428
+       engine trial vertices years observations latent setup optimization
+1 Rust-direct     1      357    15         2143   5358 2.503       39.411
+  postfit   full exit objective_calls gradient_calls  max_gradient
+1  10.594 52.508    0              43             49 2.3079092e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328261 9.43973788e-10 6236.86371 0.871579763 0.0292064424
+       engine trial vertices years observations latent setup optimization
+1 Rust-direct     2      357    15         2143   5358 2.501       38.621
+  postfit   full exit objective_calls gradient_calls  max_gradient
+1  10.319 51.441    0              43             49 2.3079092e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328261 9.43973788e-10 6236.86371 0.871579763 0.0292064424
+  engine trial vertices years observations latent setup optimization postfit
+1 sdmTMB     2      357    15         2143   5358 1.023       35.381   8.789
+    full exit objective_calls gradient_calls   max_gradient
+1 45.193    0              43             49 1.31344427e-06
+  min_hessian_eigenvalue inner_score        nll         rho       rho_se
+1            0.246328261          NA 6236.86371 0.871579763 0.0292064424
+      engine trial vertices years observations latent setup optimization
+1 Supernodal     2      357    15         2143   5358 2.533       34.228
+  postfit  full exit objective_calls gradient_calls   max_gradient
+1   9.479 46.24    0              42             48 7.08447101e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328259 9.43974898e-10 6236.86371 0.871579763 0.0292064428
+  engine trial vertices years observations latent setup optimization postfit
+1   Rust     2      357    15         2143   5358 2.453       39.456  10.433
+    full exit objective_calls gradient_calls  max_gradient
+1 52.342    0              43             49 2.3079092e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328261 9.43973788e-10 6236.86371 0.871579763 0.0292064424
+      engine trial vertices years observations latent setup optimization
+1 Supernodal     3      357    15         2143   5358 2.593       34.215
+  postfit   full exit objective_calls gradient_calls   max_gradient
+1   9.461 46.269    0              42             48 7.08447101e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328259 9.43974898e-10 6236.86371 0.871579763 0.0292064428
+  engine trial vertices years observations latent setup optimization postfit
+1   Rust     3      357    15         2143   5358 2.571       41.094  10.622
+    full exit objective_calls gradient_calls  max_gradient
+1 54.287    0              43             49 2.3079092e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328261 9.43973788e-10 6236.86371 0.871579763 0.0292064424
+       engine trial vertices years observations latent setup optimization
+1 Rust-direct     3      357    15         2143   5358 2.564       39.304
+  postfit   full exit objective_calls gradient_calls  max_gradient
+1  10.575 52.443    0              43             49 2.3079092e-06
+  min_hessian_eigenvalue    inner_score        nll         rho       rho_se
+1            0.246328261 9.43973788e-10 6236.86371 0.871579763 0.0292064424
+  engine trial vertices years observations latent setup optimization postfit
+1 sdmTMB     3      357    15         2143   5358 1.032       35.839    8.88
+    full exit objective_calls gradient_calls   max_gradient
+1 45.751    0              43             49 1.31344427e-06
+  min_hessian_eigenvalue inner_score        nll         rho       rho_se
+1            0.246328261          NA 6236.86371 0.871579763 0.0292064424
+       engine   full optimization       rho     rho_se
+1        Rust 53.279       40.064 0.8715798 0.02920644
+2 Rust-direct 52.443       39.304 0.8715798 0.02920644
+3      sdmTMB 45.366       35.488 0.8715798 0.02920644
+4  Supernodal 46.240       34.228 0.8715798 0.02920644

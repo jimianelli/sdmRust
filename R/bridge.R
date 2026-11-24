@@ -243,15 +243,21 @@ sdmrust_prepare <- function(
 
 #' Construct a Rust marginal likelihood and gradient
 #' @param prepared A list returned by [sdmrust_prepare()].
+#' @param newton_solver Newton linear solver. The experimental `supernodal` option uses
+#'   CHOLMOD for stationary Tweedie AR(1) steps. The default is `rust`.
 #' @return A list containing fn, gr, evaluate and prepared. Tweedie
 #'   (and Gaussian with `backend = 'laplace'`) include diagnostics returning
 #'   the conditional score, iteration count and mode.
 #' @export
-sdmrust_objective <- function(prepared) {
+sdmrust_objective <- function(prepared, newton_solver = c("rust", "supernodal")) {
+  newton_solver <- match.arg(newton_solver)
+  if (newton_solver == "supernodal" && !isTRUE(prepared$ar1)) {
+    stop("Supernodal Newton steps require stationary Tweedie AR(1) data")
+  }
   d <- prepared
   stopifnot(inherits(d, "sdmrust_data"))
   if (d$family == "tweedie" || identical(d$backend, "laplace")) {
-    return(sdmrust_laplace_objective(d))
+    return(sdmrust_laplace_objective(d, newton_solver = newton_solver))
   }
   k <- d$p + if (d$family == "gaussian") 3L else 0L
   evaluate <- function(theta) {
@@ -330,6 +336,7 @@ sdmrust_objective <- function(prepared) {
 #' approximation, with a checked conditional mode and differentiated log determinant.
 #' Unsupported families and structures raise an error.
 #' @inheritParams sdmrust_prepare
+#' @inheritParams sdmrust_objective
 #' @param start Optional outer-parameter starting vector in the Rust ordering.
 #' @return An sdmRust object containing coefficients, optimizer details, Hessian,
 #'   checked maximum gradient and prepared objective.
@@ -350,11 +357,12 @@ sdmRust <- function(
   backend = c("sparse", "dense", "laplace"),
   time = NULL,
   extra_time = NULL,
-  spatiotemporal = c("off", "ar1")
+  spatiotemporal = c("off", "ar1"),
+  newton_solver = c("rust", "supernodal")
 ) {
   d <- sdmrust_prepare(formula, data, family, mesh, spatial, match.arg(backend),
                        time, extra_time, match.arg(spatiotemporal))
-  obj <- sdmrust_objective(d)
+  obj <- sdmrust_objective(d, match.arg(newton_solver))
   if (is.null(start)) {
     start <- if (d$family == "tweedie") d$start else rep(0, d$p)
     if (d$family == "gaussian") {

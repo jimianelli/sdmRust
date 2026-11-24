@@ -4,10 +4,13 @@
 \alias{sdmrust_objective}
 \title{Construct a Rust marginal likelihood and gradient}
 \usage{
-sdmrust_objective(prepared)
+sdmrust_objective(prepared, newton_solver = c("rust", "supernodal"))
 }
 \arguments{
 \item{prepared}{A list returned by \code{\link[=sdmrust_prepare]{sdmrust_prepare()}}.}
+
+\item{newton_solver}{Newton linear solver. The experimental \code{"supernodal"} option uses
+CHOLMOD for stationary Tweedie AR(1) steps. The default is \code{"rust"}.}
 }
 \value{
 A list containing fn, gr, evaluate and prepared. Tweedie and Gaussian with

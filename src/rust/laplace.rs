@@ -4,6 +4,17 @@ use super::{sparse::Pattern, tweedie, Dual, Real};
 use std::time::Instant;
 type D = Dual<f64, 16>;
 
+// Optional numeric Newton step supplied by the R package's Matrix adapter.
+// The callback overwrites the score with H^-1 times the score. The rest of
+// the Laplace objective, including the final posterior factor, stays shared.
+type StepFn =
+    unsafe extern "C" fn(*mut std::ffi::c_void, *const f64, *mut f64, usize, usize) -> i32;
+#[derive(Clone, Copy)]
+struct NewtonStep {
+    context: *mut std::ffi::c_void,
+    solve: StepFn,
+}
+
 // An observation plug-in supplies a scalar negative log likelihood, split
 // into the eta-dependent term and a normalizer that is constant in the inner
 // solve. Only the scalar value is supplied; the engine differentiates it.
@@ -230,6 +241,7 @@ impl Data<'_> {
         &self,
         t: &[f64],
         initial: Option<&[f64]>,
+        solver: Option<NewtonStep>,
         profile: &mut [f64; 9],
     ) -> Option<(Vec<f64>, usize, f64)> {
         let q = self.precision::<F, _>(t);
@@ -247,14 +259,31 @@ impl Data<'_> {
                 return Some((u, iter, score));
             }
             let tick = Instant::now();
-            let ld = self.pat.factor(&mut h, &mut work);
-            profile[1] += tick.elapsed().as_secs_f64();
-            if !ld.is_finite() {
-                return None;
-            }
-            let tick = Instant::now();
             let mut step = g;
-            self.pat.solve(&h, &mut step);
+            if let Some(solver) = solver {
+                if unsafe {
+                    (solver.solve)(
+                        solver.context,
+                        h.as_ptr(),
+                        step.as_mut_ptr(),
+                        self.nz,
+                        self.m,
+                    )
+                } == 0
+                {
+                    return None;
+                }
+            } else {
+                let ld = self.pat.factor(&mut h, &mut work);
+                if !ld.is_finite() {
+                    return None;
+                }
+            }
+            profile[1] += tick.elapsed().as_secs_f64();
+            let tick = Instant::now();
+            if solver.is_none() {
+                self.pat.solve(&h, &mut step);
+            }
             let mut scale = 1.;
             let mut ok = false;
             for _ in 0..35 {
@@ -280,12 +309,13 @@ impl Data<'_> {
         initial: Option<&[f64]>,
         prior: Option<&SpatialPrior>,
         reverse: bool,
+        solver: Option<NewtonStep>,
         profile: &mut [f64; 9],
     ) -> Option<Vec<f64>> {
         let k = self.p + F::EXTRA + usize::from(self.ar1) + self.ns;
         let (mode, it, score) = self
-            .mode::<F>(t, initial, profile)
-            .or_else(|| initial.and_then(|_| self.mode::<F>(t, None, profile)))?;
+            .mode::<F>(t, initial, solver, profile)
+            .or_else(|| initial.and_then(|_| self.mode::<F>(t, None, solver, profile)))?;
         let tick = Instant::now();
         let th: Vec<D> = t
             .iter()
@@ -366,7 +396,7 @@ pub unsafe extern "C" fn sdm_tweedie(
     status: *mut i32,
 ) {
     run::<Tweedie>(
-        false, dims, idx, nums, theta, out, status, None, None, false, None,
+        false, dims, idx, nums, theta, out, status, None, None, false, None, None,
     );
 }
 
@@ -380,7 +410,7 @@ pub unsafe extern "C" fn sdm_gaussian_laplace(
     status: *mut i32,
 ) {
     run::<Gaussian>(
-        false, dims, idx, nums, theta, out, status, None, None, false, None,
+        false, dims, idx, nums, theta, out, status, None, None, false, None, None,
     );
 }
 
@@ -394,7 +424,7 @@ pub unsafe extern "C" fn sdm_tweedie_ar1(
     status: *mut i32,
 ) {
     run::<Tweedie>(
-        true, dims, idx, nums, theta, out, status, None, None, false, None,
+        true, dims, idx, nums, theta, out, status, None, None, false, None, None,
     );
 }
 
@@ -413,6 +443,39 @@ pub unsafe extern "C" fn sdm_ar1_fast(
     sp_fem: *const f64,
     initial: *const f64,
     profile: *mut f64,
+) {
+    sdm_ar1_step(
+        dims,
+        idx,
+        nums,
+        theta,
+        out,
+        status,
+        control,
+        sp_idx,
+        sp_fem,
+        initial,
+        profile,
+        std::ptr::null_mut(),
+        None,
+    );
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn sdm_ar1_step(
+    dims: *const i32,
+    idx: *const i32,
+    nums: *const f64,
+    theta: *const f64,
+    out: *mut f64,
+    status: *mut i32,
+    control: *const i32,
+    sp_idx: *const i32,
+    sp_fem: *const f64,
+    initial: *const f64,
+    profile: *mut f64,
+    context: *mut std::ffi::c_void,
+    step: Option<StepFn>,
 ) {
     *status = 1;
     let ctl = std::slice::from_raw_parts(control, 6);
@@ -461,6 +524,7 @@ pub unsafe extern "C" fn sdm_ar1_fast(
         prior.as_ref(),
         ctl[5] != 0,
         Some(profile),
+        step.map(|solve| NewtonStep { context, solve }),
     );
 }
 unsafe fn run<F: Observation>(
@@ -475,6 +539,7 @@ unsafe fn run<F: Observation>(
     prior: Option<&SpatialPrior>,
     reverse: bool,
     timing: Option<*mut f64>,
+    solver: Option<NewtonStep>,
 ) {
     *status = 1;
     let dm = std::slice::from_raw_parts(dims, 9);
@@ -559,7 +624,7 @@ unsafe fn run<F: Observation>(
         y: &z[a..],
     };
     let mut profile = [0.; 9];
-    if let Some(v) = d.evaluate::<F>(t, initial, prior, reverse, &mut profile) {
+    if let Some(v) = d.evaluate::<F>(t, initial, prior, reverse, solver, &mut profile) {
         if let Some(ptr) = timing {
             std::slice::from_raw_parts_mut(ptr, 9).copy_from_slice(&profile);
         }

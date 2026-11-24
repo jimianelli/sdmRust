@@ -1,0 +1,20 @@
+  engine seconds exit    max_gradient pd_hessian         nll          rho
+1   Rust  56.209    0 9.431175556e-07       TRUE 6236.863711 0.8715797628
+         rho_se
+1 0.02920644244
+      engine seconds exit    max_gradient pd_hessian         nll          rho
+1 Supernodal  48.614    0 2.180161573e-06       TRUE 6236.863711 0.8715797629
+         rho_se
+1 0.02920644233
+        engine seconds exit    max_gradient pd_hessian         nll          rho
+ar1_phi sdmTMB  57.479    0 9.808537982e-09       TRUE 6236.863711 0.8715797628
+               rho_se
+ar1_phi 0.02920644243
+            engine seconds exit max_gradient pd_hessian      nll       rho
+1             Rust  56.209    0 9.431176e-07       TRUE 6236.864 0.8715798
+2       Supernodal  48.614    0 2.180162e-06       TRUE 6236.864 0.8715798
+ar1_phi     sdmTMB  57.479    0 9.808538e-09       TRUE 6236.864 0.8715798
+            rho_se
+1       0.02920644
+2       0.02920644
+ar1_phi 0.02920644

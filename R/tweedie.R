@@ -289,11 +289,34 @@ sdmrust_prepare_laplace <- function(
   )
 }
 
+# The packed Rust Hessian contains all Cholesky fill entries. Give CHOLMOD
+# just the structural prior and observation entries, in that same ordering.
+sdmrust_super_workspace <- function(d) {
+  nz <- d$nz
+  slots <- seq_len(nz)
+  cp <- d$idx[seq_len(d$m + 1L)]
+  rows <- d$idx[d$m + 1L + slots]
+  packed_pattern <- 3 * nz + 2
+  after_design <- packed_pattern + d$n + 1 + d$dims[6L]
+  nh <- d$dims[7L]
+  keep <- d$packed[slots] != 0 | d$packed[nz + slots] != 0 |
+    d$packed[2 * nz + slots] != 0
+  keep[cp[seq_len(d$m)] + 1L] <- TRUE
+  keep[d$idx[after_design + nh + seq_len(nh)] + 1L] <- TRUE
+  slots <- which(keep)
+  counts <- diff(c(0L, cumsum(keep))[as.double(cp) + 1])
+  graph <- list(as.integer(c(0, cumsum(counts))), rows[slots], slots - 1L, nz)
+  loadNamespace("Matrix")
+  .Call("sdm_super_prepare", graph, PACKAGE = "sdmRust")
+}
+
 sdmrust_laplace_objective <- function(
   d,
   warm = TRUE,
   structured = TRUE,
-  reverse = TRUE
+  reverse = TRUE,
+  newton_solver = "rust",
+  direct = newton_solver == "supernodal"
 ) {
   seed <- NULL
   profile <- NULL
@@ -319,6 +342,10 @@ sdmrust_laplace_objective <- function(
       length(sp$fem) == 3 * sp$nz,
       is.double(sp$fem)
     )
+  }
+  workspace <- if (newton_solver == "supernodal") {
+    if (!optimized) stop("Supernodal Newton steps require prepared stationary Tweedie AR(1) data")
+    sdmrust_super_workspace(d)
   }
   symbol <- if (optimized) {
     'sdm_ar1_fast'
@@ -360,7 +387,11 @@ sdmrust_laplace_objective <- function(
         )
       )
     }
-    z <- do.call(.sdmrust_C, c(list(symbol), args))
+    z <- if (!direct) {
+      do.call(.sdmrust_C, c(list(symbol), args))
+    } else {
+      .Call("sdm_ar1_eval", workspace, args, PACKAGE = "sdmRust")
+    }
     if (z$status != 0 || any(!is.finite(z$out))) {
       stop('Laplace mode, density evaluation or sparse factorization failed')
     }

@@ -14,7 +14,8 @@ sdmRust(
   backend = c("sparse", "dense", "laplace"),
   time = NULL,
   extra_time = NULL,
-  spatiotemporal = c("off", "ar1")
+  spatiotemporal = c("off", "ar1"),
+  newton_solver = c("rust", "supernodal")
 )
 }
 \arguments{
@@ -38,6 +39,9 @@ Gaussian/identity with a field, or Tweedie/log with a field.}
 
 \item{spatiotemporal}{Either \code{"off"} or \code{"ar1"} (experimental). AR(1)
 requires Tweedie/log and \code{spatial = "off"}.}
+
+\item{newton_solver}{Newton linear solver. The experimental \code{"supernodal"} option uses
+CHOLMOD for stationary Tweedie AR(1) steps. The default is \code{"rust"}.}
 }
 \value{
 An sdmRust object containing coefficients, optimizer details, Hessian,
