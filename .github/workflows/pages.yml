@@ -1,0 +1,48 @@
+name: Publish benchmark report
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - report.html
+      - results/ar1-supernodal/*.csv
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Collect report and benchmark tables
+        run: |
+          site="$RUNNER_TEMP/site"
+          tables=results/ar1-supernodal
+          mkdir -p "$site/$tables"
+          cp report.html "$site/index.html"
+          cp "$tables"/{timings,params,checks,public-api}.csv "$site/$tables/"
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

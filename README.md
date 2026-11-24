@@ -67,7 +67,7 @@ derivatives. Raw measurements are in `results/ar1-speed/`.
 Set `newton_solver = "supernodal"` in the same call to use Matrix's CHOLMOD
 factorization for the annual-field Newton steps. Rust still evaluates the
 Tweedie likelihood and Laplace derivatives. The report includes full-fit times
-and estimates for both Newton solvers and sdmTMB. [Larger-mesh comparison](report.qmd)
+and estimates for both Newton solvers and sdmTMB. [Read the larger-mesh comparison](https://jimianelli.github.io/sdmRust/#sec-supernodal)
 
 ## Documentation
 

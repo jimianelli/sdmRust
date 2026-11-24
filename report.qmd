@@ -450,6 +450,13 @@ Run `scripts/benchmark-supernodal.R` followed by
 times by phase, optimizer evaluation counts, all estimates, fit comparisons,
 the mesh checksum and session information are in `results/ar1-supernodal/`.
 
+Download the larger-mesh benchmark tables as CSV files.
+
+* [Full-fit trial times and convergence diagnostics](results/ar1-supernodal/timings.csv)
+* [Parameter estimates by solver and trial](results/ar1-supernodal/params.csv)
+* [Differences in estimates, fields, and fitted values](results/ar1-supernodal/checks.csv)
+* [Default package-call timings and estimates](results/ar1-supernodal/public-api.csv)
+
 ## Actual sdmTMB examples
 
 The two Tweedie cases preserve the upstream data, formula, family, mesh recipe,
