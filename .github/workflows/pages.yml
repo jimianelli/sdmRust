@@ -6,6 +6,8 @@ on:
     paths:
       - report.html
       - results/ar1-supernodal/*.csv
+      - results/bering-pollock-maps/*
+      - scripts/map-bering-pollock.R
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -22,13 +24,16 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Collect report and benchmark tables
+      - name: Collect report, benchmark tables and pollock maps
         run: |
           site="$RUNNER_TEMP/site"
           tables=results/ar1-supernodal
-          mkdir -p "$site/$tables"
+          maps=results/bering-pollock-maps
+          mkdir -p "$site/$tables" "$site/$maps" "$site/scripts"
           cp report.html "$site/index.html"
           cp "$tables"/{timings,params,checks,public-api}.csv "$site/$tables/"
+          cp "$maps"/{observed.png,fitted.png,fit-summary.csv,grid-summary.csv} "$site/$maps/"
+          cp scripts/map-bering-pollock.R "$site/scripts/"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: ${{ runner.temp }}/site

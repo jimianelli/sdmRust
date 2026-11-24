@@ -1,0 +1,3 @@
+"age_group","locations","vertices","zeros","optimizer_code","max_gradient","inner_score","min_hessian_eigenvalue","marginal_nll","survey_max_kg_ha","fitted_max_kg_ha","fitted_peak_lat","fitted_peak_lon","projection_relative_error"
+"Ages 1–3",492,147,39,0,1.39010580824106e-10,5.91289604084944e-13,1.48409166046173,592.428246800958,113.725384075169,29.5340358237619,61.3338,-175.61882,0
+"Ages 4–15",492,147,39,0,1.79767312147305e-12,1.14352971536391e-14,0.273377228482572,2244.4040206673,2305.96175583921,1107.75239037465,54.66191,-165.12518,0

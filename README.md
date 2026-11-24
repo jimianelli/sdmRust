@@ -71,6 +71,11 @@ and estimates for both Newton solvers and sdmTMB. [Read the larger-mesh comparis
 
 ## Documentation
 
+The 2023 Bering Sea pollock example uses AKsf and GMT to contour survey-derived
+biomass and sdmRust spatial Tweedie fits. Both figures compare ages 1–3 and 4–15
+using tinyVAST observations from 492 locations, survey weights at age and a common
+viridis scale centered on 100 kg/ha. [View the maps and reproduction script](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-maps)
+
 * `report.qmd` and `report.html`: methods, validation, current timings and limits.
 * `browseVignettes('sdmRust')`: 26 sdmTMB companion vignettes, each with a
   functionality comparison and measured sdmTMB/sdmRust table. Core vignettes run

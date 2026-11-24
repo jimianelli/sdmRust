@@ -1,7 +1,7 @@
 ---
 title: "sdmRust: sparse spatial models, Tweedie examples, and R package comparisons"
 author: "sdmRust contributors"
-date: "2026-11-23"
+date: "2026-11-24"
 lang: en
 lightbox: true
 format:
@@ -55,6 +55,60 @@ mesh creation and Tweedie smoother preparation reuse upstream code. R's Matrix
 package supplies fill-reducing permutations and symbolic factor envelopes once
 per prepared model. The default solver performs numeric factorizations in Rust.
 Stationary AR(1) fits can also use CHOLMOD for the Newton steps.
+
+## Bering Sea pollock survey maps {#sec-bering-pollock-maps}
+
+The 2023 Alaska Fisheries Science Center bottom trawl survey data in tinyVAST cover
+492 locations in the eastern and northern Bering Sea. To estimate **kg per hectare**,
+the script multiplies fish per hectare at each age by that age’s 2023 survey mean
+weight in kg per fish, then sums ages 1–3 and 4–15 separately. The assessment’s
+15+ mean weight is applied to tinyVAST’s terminal age. These biomass estimates
+use the same age-specific weights across stations, so they omit local variation
+in weight at age. [tinyVAST survey data](https://github.com/vast-lib/tinyVAST/blob/1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b/man/bering_sea_pollock_ages.Rd) · [2023 survey weights, assessment Table 16](https://github.com/noaa-afsc/EBS_pollock/blob/27ed5f740310c9fff8ac963e08d9ed4c069af6a0/safe-report/tables/021-tbl-bts-historical-weights.csv)
+
+**Reading the maps.** All four panels use GMT’s viridis palette centered on
+**1× = 100 kg/ha**. Every step on the scale doubles biomass density.
+**½× = 50 kg/ha** and **2× = 200 kg/ha** are equally far from the midpoint.
+The white contour marks 100 kg/ha wherever the surface crosses it. Values at or
+below 1/64× share the lowest color, including zero. Values at or above 64×
+share the highest color. Pale blue marks water outside survey coverage.
+AKsf supplies the Alaska coastline through its GMT export. [AKsf’s GMT guide](https://jimianelli.github.io/AKsf/articles/GMT.html)
+
+![Biomass density derived from survey catch rates and interpolated between stations. Each age group had 39 zero-catch locations.](results/bering-pollock-maps/observed.png){#fig-bering-observed fig-alt="GMT contour maps of survey-derived pollock biomass. The younger age group stays below 100 kg per hectare on the interpolated grid. For ages 4–15, white 100 kg per hectare contours appear on the western and southern shelf."}
+
+![Conditional mean biomass densities from separate sdmRust spatial Tweedie fits. Both panels use the same survey coverage and color scale as the survey-derived maps.](results/bering-pollock-maps/fitted.png){#fig-bering-fitted fig-alt="Fitted biomass contour maps. Ages 1–3 peak below half of the 100 kg per hectare reference. Ages 4–15 exceed the reference along the western shelf and near the Alaska Peninsula."}
+
+The **fitted grid** for ages 1–3 peaked at **27.8 kg/ha**. For ages 4–15, fitted
+biomass exceeded 100 kg/ha along the western shelf and near the Alaska Peninsula,
+with a grid maximum of **940 kg/ha**. The survey-derived grids peaked at 76.7
+and 1,595 kg/ha, respectively. These are local densities within the 2023 survey
+footprint. Estimating shelf-wide biomass would require a defined survey domain
+and area weighting.
+
+**How the contours were made.** GMT’s `nearneighbor` calculated a distance-weighted
+average for the survey map. Each grid node required a survey location within 60 km
+in at least three of four quadrants. The grid spacing is 0.10° longitude by 0.05°
+latitude. Both maps exclude land, nodes outside the fitted mesh and water that
+fails the same survey coverage rule. [GMT gridding method](https://docs.generic-mapping-tools.org/6.4/nearneighbor.html)
+
+For the fitted map, sdmRust estimated a log-link Tweedie model with an intercept
+and a spatial field for each age group. The models share a 147-vertex mesh
+built with a 70 km cutoff in Alaska Albers coordinates (EPSG:3338). The mapping
+script interpolates the fitted field within each mesh triangle on the log scale,
+then exponentiates to recover kg per hectare. This calculation reproduced
+`predict(fit)` at all 492 survey locations for both models. Both optimizers
+returned code 0. Maximum absolute gradients were 1.4 × 10⁻¹⁰ and 1.8 × 10⁻¹²,
+respectively, and both Hessians were positive definite.
+
+Download the [survey contour map](results/bering-pollock-maps/observed.png),
+[fitted contour map](results/bering-pollock-maps/fitted.png),
+[fit diagnostics](results/bering-pollock-maps/fit-summary.csv),
+[grid summaries](results/bering-pollock-maps/grid-summary.csv) or
+[R script](scripts/map-bering-pollock.R). From the repository root, run
+`Rscript --vanilla scripts/map-bering-pollock.R` to retrieve the pinned tinyVAST
+data, verify its checksum, refit and draw the maps. The script also accepts a
+local copy of the source RDA. It uses GMT 6 and Ghostscript with sdmRust, AKsf, sf,
+maps, fmesher, Matrix, dplyr and digest. Set `GMT_BIN` to select a GMT executable.
 
 ## Can one Rust engine handle both models?
 
