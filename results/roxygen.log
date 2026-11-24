@@ -1,0 +1,5 @@
+Writing 'NAMESPACE'
+Loading required package: Matrix
+Loading required package: tools
+Loading required package: sdmTMB
+Writing 'sdmRust-package.Rd'

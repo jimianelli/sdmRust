@@ -1,0 +1,347 @@
+---
+title: "sdmRust: sparse spatial models, Tweedie examples, and R package comparisons"
+author: "sdmRust contributors"
+date: "2026-11-23"
+lang: en
+lightbox: true
+format:
+  html:
+    toc: true
+    embed-resources: true
+    code-fold: true
+execute:
+  error: false
+  warning: true
+---
+
+```{r}
+#| label: setup
+#| include: false
+library(sdmRust)
+library(dplyr)
+library(tidyr)
+library(gt)
+for(folder in c('sparse','tweedie','binomial')) {
+  stopifnot(file.exists(file.path('results',folder,'status.txt')))
+}
+sparse <- read.csv('results/sparse/median.csv')
+tw <- read.csv('results/tweedie/median.csv')
+bin <- read.csv('results/binomial/median.csv')
+measure <- bind_rows(sparse,tw,bin)
+comparison <- measure |> select(case,phase,engine,seconds) |>
+  pivot_wider(names_from=engine,values_from=seconds) |>
+  mutate(speed_ratio=sdmTMB/`Rust sparse`)
+```
+
+## What changed
+
+**sdmRust is now an installable R package with a local Git repository.** Its
+default spatial factorization is sparse. Tweedie/log spatial models with an
+optional univariate penalized smoother run through a Rust likelihood and
+Laplace backend, so the actual sdmTMB help and README examples can be compared.
+Bernoulli regression and Gaussian spatial models remain supported.
+
+This is a partial implementation of sdmTMB. Spatiotemporal fields, delta models,
+priors, anisotropy, barriers, predictive uncertainty, new-location spatial
+prediction, cross-validation helpers and derived abundance indices remain
+pending. Reference documentation for those topics is labelled accordingly.
+
+The reference package is sdmTMB 1.2.0.9026 at commit
+[`13c6cd3e58479bb8e42079cd782c6f73a22adb63`](https://github.com/sdmTMB/sdmTMB/tree/13c6cd3e58479bb8e42079cd782c6f73a22adb63).
+That checkout uses RTMB over TMB. The Rust objective does not call TMB for
+likelihoods, mode solving, numeric factors, or derivatives. Formula processing,
+mesh creation and Tweedie smoother preparation reuse upstream code. R's Matrix
+package supplies fill-reducing permutations and symbolic factor envelopes once
+per prepared model. Numeric factorizations during Rust optimization are Rust.
+
+## Actual sdmTMB examples
+
+The two Tweedie cases preserve the upstream data, formula, family, mesh recipe,
+fixed smoother nullspace and penalized smoother coefficients:
+
+```r
+# Help example: pcod_2011, cutoff 20
+# README example: pcod, cutoff 10
+mesh <- make_mesh(data, c('X','Y'), cutoff=cutoff)
+fit <- sdmRust(density ~ s(depth), data=data, mesh=mesh,
+               family=tweedie(link='log'))
+```
+
+The help dataset has 969 observations and 76 spatial vertices; the README
+example has 2,143 observations and 205 spatial vertices. Each smoother adds
+8 Gaussian random effects, giving 84 and 213 random effects respectively.
+The unpenalized depth basis remains a fixed coefficient. Tweedie power and
+both spatial and smoother variance parameters are estimated.
+
+The documented nonspatial Bernoulli example remains
+`present ~ poly(log(depth))`, with `pcod_2011`, binomial/logit and fields off.
+Gaussian controls use `log1p(density) ~ depth_scaled` with identical cutoff-20
+and cutoff-10 meshes in all engines. An expanded 579-vertex Gaussian model
+checks sparse scaling with all `pcod` observations. Those Gaussian cases are
+adaptations rather than the headline Tweedie examples.
+
+## Matched timing results
+
+```{r}
+#| label: tbl-tweedie
+#| tbl-cap: "Actual sdmTMB help and README Tweedie examples. Ratios above one favor Rust."
+comparison |> filter(grepl('tweedie',case)) |>
+  transmute(Example=case,Operation=phase,sdmTMB_ms=1000*sdmTMB,
+            sdmRust_ms=1000*`Rust sparse`,Speed_ratio=speed_ratio) |>
+  gt() |> fmt_number(columns=c(sdmTMB_ms,sdmRust_ms),decimals=3) |>
+  fmt_number(columns=Speed_ratio,decimals=2)
+```
+
+```{r}
+#| label: tbl-gaussian
+#| tbl-cap: "Sparse Gaussian backend versus the retained dense oracle and sdmTMB."
+comparison |> filter(!grepl('tweedie',case),case!='documented-binomial') |>
+  transmute(Case=case,Operation=phase,Dense_Rust_ms=1000*`Rust dense`,
+            Sparse_Rust_ms=1000*`Rust sparse`,sdmTMB_ms=1000*sdmTMB,
+            Sparse_speed_ratio=speed_ratio) |>
+  gt() |> fmt_number(columns=where(is.numeric),decimals=3)
+```
+
+```{r}
+#| label: tbl-binomial
+#| tbl-cap: "The exact documented nonspatial binomial example."
+comparison |> filter(case=='documented-binomial') |>
+  transmute(Operation=phase,sdmTMB_ms=1000*sdmTMB,sdmRust_ms=1000*`Rust sparse`,
+            Speed_ratio=speed_ratio) |>
+  gt() |> fmt_number(columns=where(is.numeric),decimals=3)
+```
+
+Evaluation medians use seven trials with alternating or rotating engine order.
+The objective-plus-gradient measurement includes the R wrapper, registered
+native boundary, numeric input copies, random-effect solution and marginal
+derivatives. Parameter vectors vary between calls to prevent a one-point cache
+hit. TMB is called through `fn()` then `gr()`; Rust computes both together.
+
+Optimization medians use five trials for the small models and three for the
+579-vertex control, with identical starting values and optimizer settings.
+Short Bernoulli and Gaussian fits are batched. The same local Newton refinement
+and final `nlminb()` restart are available to both engines. Invalid exploratory
+steps receive a large finite optimizer penalty; all final diagnostics use the
+original unpenalized objective. All accepted final optimizer exits are zero.
+
+These optimization timings exclude formula and mesh preparation, graph
+construction, package compilation, and uncertainty calculations. They compare
+matched numerical optimization paths, rather than default full package calls
+with different post-fit work. Setup times are recorded separately. Benchmarks
+were run with the installed sdmRust package and its registered native routines.
+No model-parallel threads were added; R's BLAS and machine details are recorded
+in the session files. Peak memory and Windows performance were not measured.
+
+## Sparse implementation
+
+`src/rust/sparse.rs` implements a left-looking sparse Cholesky factorization,
+sparse triangular solves, and log determinants. The factor is stored as lower
+compressed sparse columns, with a transpose incidence index for earlier-column
+updates. A fill-reducing permutation and a symbolic envelope are prepared in
+R through Matrix/CHOLMOD. The envelope covers the union of prior and observation
+Hessian patterns and is reused at every outer parameter evaluation.
+
+Numeric buffers contain factor-pattern entries, including structural fill
+slots, rather than full square matrices. The Gaussian backend differentiates
+the factorization with forward dual numbers. The dense Gaussian implementation
+is retained only as an explicit test oracle; `backend='sparse'` is the default.
+
+```{r}
+#| label: tbl-pattern
+#| tbl-cap: "Sparse structure in the Gaussian cases. Setup measurements are single observations."
+read.csv('results/sparse/setup.csv') |> filter(engine=='Rust sparse') |>
+  select(case,observations,vertices,input_lower_nnz,factor_lower_nnz,
+         setup_seconds,first_eval_seconds) |>
+  gt() |> fmt_number(columns=c(setup_seconds,first_eval_seconds),decimals=4)
+```
+
+For Tweedie models, the random-effect design combines the spatial projector and
+the penalized smoother basis. The Hessian includes both spatial and smoother
+blocks and their observation-induced cross terms. This preserves the same joint
+integration as sdmTMB. Treating the smoother as an ordinary fixed polynomial
+would change the model and its marginal likelihood.
+
+## Tweedie likelihood and Laplace derivatives
+
+The implemented compound Poisson-gamma distribution has $1<p<2$,
+$\mu=\exp(\eta)$ and dispersion $\phi>0$. Its probability of zero is
+
+$$
+\Pr(Y=0)=\exp\left\{-\frac{\mu^{2-p}}{\phi(2-p)}\right\}.
+$$
+
+For $y>0$, the normalized log density is
+
+$$
+\log f(y)=\log W(y,\phi,p)-\log y+
+\frac{y\mu^{1-p}/(1-p)-\mu^{2-p}/(2-p)}{\phi}.
+$$
+
+The positive-density series is summed in log space around an approximate modal
+term until the tails are at least 40 log units below the largest encountered
+term. A hard series limit returns an explicit failure, rather than a silently
+truncated density. Gamma functions use the platform math library; digamma
+recurrence and an asymptotic expansion supply the derivative. The series
+normalizer depends on dispersion and power but not the linear predictor,
+so it is calculated once per outer evaluation, outside inner Newton iterations.
+
+Writing the random effects as $u$, their combined precision as $Q$, and their
+design as $B$, the conditional mode solves
+
+$$
+Qu+B^Tg_\eta=0,\qquad H=Q+B^T\operatorname{diag}(h_\eta)B.
+$$
+
+The likelihood's first two derivatives with respect to $\eta$ are evaluated
+analytically; sparse Newton steps use backtracking. A score below $10^{-9}$
+is required internally. Mode sensitivity is obtained from the stationarity
+equation, $u_\theta=-H^{-1}g_\theta$. Forward derivatives then pass through the
+Hessian, including the movement of the mode, and through its sparse log
+determinant. The marginal objective includes the normalized Gaussian prior and
+Laplace determinant adjustment. No finite differences are used for objective
+gradients. Numerical Hessians are used for final fixed-effect diagnostics.
+
+The spatial precision convention remains
+
+$$
+Q_s=\tau^2(\kappa^4M_0+2\kappa^2M_1+M_2),
+\quad \mathrm{range}=\sqrt8/\kappa,
+\quad \sigma_s=(\sqrt{4\pi}\tau\kappa)^{-1}.
+$$
+
+Smoother coefficients have independent Gaussian priors with the same estimated
+SD and basis scaling as the upstream preparation. Rust parameter order is fixed
+coefficients (including the smoother nullspace), log dispersion, log kappa,
+log tau, logit(power minus one), and log smoother SD. In Gaussian models log
+observation SD replaces log dispersion, with no Tweedie power parameter.
+
+## Verification
+
+```{r}
+#| label: tbl-validation
+#| tbl-cap: "Tweedie implementation checks against the pinned upstream model."
+read.csv('results/tweedie/checks.csv') |> gt() |>
+  fmt_scientific(columns=where(is.numeric),decimals=2)
+```
+
+The two actual Tweedie examples are checked at initial values, the optimum,
+and four perturbed parameter vectors. Thresholds are $10^{-6}$ for objective
+agreement, $10^{-5}$ for gradients, $10^{-4}$ for fitted parameters and
+log-scale training predictions, and $10^{-3}$ for a separate central-difference
+gradient check. Every final fit requires exit code zero, maximum gradient below
+$10^{-4}$ and a positive-definite fixed-effect Hessian. Conditional mode scores
+are checked separately below $10^{-8}$.
+
+Thirty density tests cover zero and positive observations, powers 1.1, 1.5 and
+1.9, and dispersions 0.7 and 14. They compare normalized likelihoods and
+eta/dispersion/power derivatives against RTMB, with scaled error below $10^{-8}$.
+Gaussian tests compare sparse Rust, dense Rust, and sdmTMB. Unit tests separately
+check sparse fill, solves, log determinants and derivatives. Installed-package
+tests exercise the documented Bernoulli formula, sparse/dense Gaussian fits,
+Tweedie smoother fitting, predictions, and input rejection.
+
+Agreement with TMB verifies the implemented Laplace calculation. It does not
+measure the non-Gaussian approximation error relative to exact integration,
+or establish scientific adequacy of a fitted survey model. Broader simulated
+recovery, challenging boundary cases and large-mesh tests remain useful before
+production release. The current Tweedie kernel supports at most 16 outer
+parameters and one univariate smoother, with one isotropic spatial field.
+
+The source archive passed `R CMD check --no-manual` with **Status: OK**,
+including help cross-references, examples, installed-package tests, and rebuilding
+all 26 vignette outputs. Five Rust unit tests passed without compiler warnings.
+The standalone Quarto render executes a fresh package fit and verifies its
+optimizer exit, gradient and Hessian. Structural HTML checks passed; a manual
+browser layout/accessibility review was not performed.
+
+## Input compatibility and package use
+
+```{r}
+#| label: executed-example
+#| message: false
+#| warning: true
+d <- sdmRust::pcod_2011
+mesh <- sdmRust::make_mesh(d, c('X','Y'), cutoff=20)
+fit <- sdmRust::sdmRust(density ~ s(depth), data=d, mesh=mesh,
+                        family=sdmRust::tweedie(link='log'))
+stopifnot(fit$model$convergence==0,fit$max_gradient<1e-4,fit$pos_def_hessian)
+head(data.frame(observed=d$density,fitted=predict(fit))) |> gt()
+```
+
+The package includes the upstream example data with the same names. Existing
+R data frames, formulas and sdmTMB meshes can be passed directly for the supported
+models. Row order and projected coordinate units must match the mesh. Missing
+values and unsupported family/link combinations fail explicitly. Offsets,
+weights and multi-family responses are outside the current contract.
+
+For Gaussian models, the native contract contains sufficient statistics and
+aligned sparse FEM entries. Tweedie models retain individual responses, the
+fixed design, compressed random-effect design and Hessian contribution indices.
+Both use the same sparse permutation consistently. Prepared inputs can be saved
+with `saveRDS()`, but their schema is version-specific rather than a stable
+interchange standard. Sparse indices are zero-based at the native boundary.
+
+The installed package links a Rust static library to a small C registration
+shim. Native routines are registered and dynamic symbol lookup is disabled.
+The R wrapper supplies validated arrays; the C ABI still uses unsafe pointers
+and should be treated as an internal interface. R installation builds offline
+because the crate has no external dependencies. Linux/macOS build rules are
+included; only macOS ARM64 was tested here.
+
+## Help files, vignettes and repository
+
+The local repository contains package source, a Cargo crate, tests, timing
+scripts, raw measurements, and this Quarto report. No remote was created.
+
+There are 26 companion vignettes following the upstream topic structure. Every
+vignette has a functionality comparison and a measured sdmTMB/sdmRust table.
+The introduction and model-description companions execute the supported Tweedie
+example. Other upstream examples are retained as literal reference code, with
+pending Rust functionality labelled explicitly. Tables on pending-topic pages
+use the common validated Tweedie benchmark; they do not claim timings for the
+pending feature itself.
+
+All 51 original upstream `.Rd` help files and all original vignette sources are
+preserved unchanged under `inst/upstream`, with GPL-3 attribution and the source
+commit. Installed API help documents the functions actually exported by
+sdmRust. Shared data help is reused from upstream. This keeps the requested
+reference material available without presenting unsupported methods as working
+Rust functions. The package maintainer identity follows the local Git author configuration.
+
+## Reproduce
+
+```sh
+R CMD INSTALL .
+cargo test --offline
+Rscript --vanilla scripts/benchmark.R
+R CMD build .
+R CMD check --no-manual sdmRust_0.2.0.tar.gz
+quarto render report.qmd
+```
+
+See `README.md` for pinned dependencies and custom library paths. The report is
+rendered from a separate R session and executes an installed-package example.
+The long benchmarks are run separately and their measured CSV outputs are read
+here. Raw trial files and session records remain in `results/`.
+
+```{r}
+#| label: environment
+#| echo: false
+cat(paste(readLines('results/tweedie/session.txt'),collapse='\n'))
+cat('\n\n')
+cat(paste(readLines('results/toolchain.txt'),collapse='\n'))
+```
+
+## Sources and attribution
+
+* [Pinned sdmTMB source](https://github.com/sdmTMB/sdmTMB/tree/13c6cd3e58479bb8e42079cd782c6f73a22adb63):
+  datasets, formula/smoother preparation, model conventions, and reference docs.
+* [TMB Tweedie documentation](https://kaskr.github.io/adcomp/group__R__style__distribution.html):
+  the normalized density and compound Poisson-gamma support used for comparison.
+* [Anderson et al. (2025)](https://doi.org/10.18637/jss.v115.i02): sdmTMB methods.
+* [Kristensen et al. (2016)](https://doi.org/10.18637/jss.v070.i05): TMB sparse AD
+  and Laplace methods.
+
+The project is GPL-3. Upstream copyrights and original material are preserved
+in `inst/upstream`. The original small forward dual-number implementation was
+adapted from the adjacent local Laplace prototype.

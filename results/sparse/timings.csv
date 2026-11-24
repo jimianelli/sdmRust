@@ -1,0 +1,103 @@
+"case","engine","phase","trial","observations","vertices","seconds"
+"76 vertex control","Rust dense","optimization",1,969,76,0.00960000000000001
+"76 vertex control","Rust sparse","optimization",1,969,76,0.00180000000000002
+"76 vertex control","sdmTMB","optimization",1,969,76,0.0366
+"76 vertex control","Rust sparse","optimization",2,969,76,0.002
+"76 vertex control","sdmTMB","optimization",2,969,76,0.0364
+"76 vertex control","Rust dense","optimization",2,969,76,0.00800000000000001
+"76 vertex control","sdmTMB","optimization",3,969,76,0.0368
+"76 vertex control","Rust dense","optimization",3,969,76,0.00759999999999996
+"76 vertex control","Rust sparse","optimization",3,969,76,0.00179999999999998
+"76 vertex control","Rust dense","optimization",4,969,76,0.00760000000000005
+"76 vertex control","Rust sparse","optimization",4,969,76,0.0016
+"76 vertex control","sdmTMB","optimization",4,969,76,0.037
+"76 vertex control","Rust sparse","optimization",5,969,76,0.0016
+"76 vertex control","sdmTMB","optimization",5,969,76,0.0372000000000001
+"76 vertex control","Rust dense","optimization",5,969,76,0.00759999999999996
+"76 vertex control","Rust dense","objective + gradient",1,969,76,2e-04
+"76 vertex control","Rust sparse","objective + gradient",1,969,76,4e-05
+"76 vertex control","sdmTMB","objective + gradient",1,969,76,0.0011675
+"76 vertex control","Rust sparse","objective + gradient",2,969,76,4e-05
+"76 vertex control","sdmTMB","objective + gradient",2,969,76,0.001155
+"76 vertex control","Rust dense","objective + gradient",2,969,76,2e-04
+"76 vertex control","sdmTMB","objective + gradient",3,969,76,0.0011575
+"76 vertex control","Rust dense","objective + gradient",3,969,76,0.000205000000000002
+"76 vertex control","Rust sparse","objective + gradient",3,969,76,4e-05
+"76 vertex control","Rust dense","objective + gradient",4,969,76,2e-04
+"76 vertex control","Rust sparse","objective + gradient",4,969,76,4e-05
+"76 vertex control","sdmTMB","objective + gradient",4,969,76,0.00115
+"76 vertex control","Rust sparse","objective + gradient",5,969,76,4e-05
+"76 vertex control","sdmTMB","objective + gradient",5,969,76,0.0011975
+"76 vertex control","Rust dense","objective + gradient",5,969,76,0.000202499999999999
+"76 vertex control","sdmTMB","objective + gradient",6,969,76,0.001165
+"76 vertex control","Rust dense","objective + gradient",6,969,76,2e-04
+"76 vertex control","Rust sparse","objective + gradient",6,969,76,4e-05
+"76 vertex control","Rust dense","objective + gradient",7,969,76,2e-04
+"76 vertex control","Rust sparse","objective + gradient",7,969,76,4e-05
+"76 vertex control","sdmTMB","objective + gradient",7,969,76,0.001155
+"188 vertex target","Rust dense","optimization",1,969,188,0.1024
+"188 vertex target","Rust sparse","optimization",1,969,188,0.00720000000000027
+"188 vertex target","sdmTMB","optimization",1,969,188,0.0628
+"188 vertex target","Rust sparse","optimization",2,969,188,0.00760000000000005
+"188 vertex target","sdmTMB","optimization",2,969,188,0.0634
+"188 vertex target","Rust dense","optimization",2,969,188,0.102
+"188 vertex target","sdmTMB","optimization",3,969,188,0.0634
+"188 vertex target","Rust dense","optimization",3,969,188,0.1022
+"188 vertex target","Rust sparse","optimization",3,969,188,0.00719999999999992
+"188 vertex target","Rust dense","optimization",4,969,188,0.1016
+"188 vertex target","Rust sparse","optimization",4,969,188,0.00740000000000016
+"188 vertex target","sdmTMB","optimization",4,969,188,0.0632000000000001
+"188 vertex target","Rust sparse","optimization",5,969,188,0.00719999999999992
+"188 vertex target","sdmTMB","optimization",5,969,188,0.0628
+"188 vertex target","Rust dense","optimization",5,969,188,0.1022
+"188 vertex target","Rust dense","objective + gradient",1,969,188,0.002804
+"188 vertex target","Rust sparse","objective + gradient",1,969,188,0.00018
+"188 vertex target","sdmTMB","objective + gradient",1,969,188,0.001848
+"188 vertex target","Rust sparse","objective + gradient",2,969,188,0.00018
+"188 vertex target","sdmTMB","objective + gradient",2,969,188,0.0018
+"188 vertex target","Rust dense","objective + gradient",2,969,188,0.002544
+"188 vertex target","sdmTMB","objective + gradient",3,969,188,0.0018
+"188 vertex target","Rust dense","objective + gradient",3,969,188,0.00253999999999999
+"188 vertex target","Rust sparse","objective + gradient",3,969,188,0.000176000000000002
+"188 vertex target","Rust dense","objective + gradient",4,969,188,0.002536
+"188 vertex target","Rust sparse","objective + gradient",4,969,188,0.000184000000000012
+"188 vertex target","sdmTMB","objective + gradient",4,969,188,0.001812
+"188 vertex target","Rust sparse","objective + gradient",5,969,188,0.000180000000000007
+"188 vertex target","sdmTMB","objective + gradient",5,969,188,0.001816
+"188 vertex target","Rust dense","objective + gradient",5,969,188,0.002544
+"188 vertex target","sdmTMB","objective + gradient",6,969,188,0.001812
+"188 vertex target","Rust dense","objective + gradient",6,969,188,0.00256
+"188 vertex target","Rust sparse","objective + gradient",6,969,188,0.000176000000000002
+"188 vertex target","Rust dense","objective + gradient",7,969,188,0.00256
+"188 vertex target","Rust sparse","objective + gradient",7,969,188,0.000184000000000012
+"188 vertex target","sdmTMB","objective + gradient",7,969,188,0.00181999999999999
+"579 vertex expanded fit","Rust dense","optimization",1,2143,579,5.656
+"579 vertex expanded fit","Rust sparse","optimization",1,2143,579,0.137999999999998
+"579 vertex expanded fit","sdmTMB","optimization",1,2143,579,0.334
+"579 vertex expanded fit","Rust sparse","optimization",2,2143,579,0.137999999999998
+"579 vertex expanded fit","sdmTMB","optimization",2,2143,579,0.372
+"579 vertex expanded fit","Rust dense","optimization",2,2143,579,5.574
+"579 vertex expanded fit","sdmTMB","optimization",3,2143,579,0.373000000000005
+"579 vertex expanded fit","Rust dense","optimization",3,2143,579,5.59800000000001
+"579 vertex expanded fit","Rust sparse","optimization",3,2143,579,0.140000000000001
+"579 vertex expanded fit","Rust dense","objective + gradient",1,2143,579,0.0836249999999996
+"579 vertex expanded fit","Rust sparse","objective + gradient",1,2143,579,0.00209166666666665
+"579 vertex expanded fit","sdmTMB","objective + gradient",1,2143,579,0.00670833333333333
+"579 vertex expanded fit","Rust sparse","objective + gradient",2,2143,579,0.00207500000000002
+"579 vertex expanded fit","sdmTMB","objective + gradient",2,2143,579,0.00668333333333333
+"579 vertex expanded fit","Rust dense","objective + gradient",2,2143,579,0.0840000000000005
+"579 vertex expanded fit","sdmTMB","objective + gradient",3,2143,579,0.00678333333333333
+"579 vertex expanded fit","Rust dense","objective + gradient",3,2143,579,0.0834999999999999
+"579 vertex expanded fit","Rust sparse","objective + gradient",3,2143,579,0.00210000000000002
+"579 vertex expanded fit","Rust dense","objective + gradient",4,2143,579,0.0840000000000005
+"579 vertex expanded fit","Rust sparse","objective + gradient",4,2143,579,0.00212499999999996
+"579 vertex expanded fit","sdmTMB","objective + gradient",4,2143,579,0.00670833333333333
+"579 vertex expanded fit","Rust sparse","objective + gradient",5,2143,579,0.00208333333333333
+"579 vertex expanded fit","sdmTMB","objective + gradient",5,2143,579,0.00669999999999996
+"579 vertex expanded fit","Rust dense","objective + gradient",5,2143,579,0.0833750000000002
+"579 vertex expanded fit","sdmTMB","objective + gradient",6,2143,579,0.00670000000000002
+"579 vertex expanded fit","Rust dense","objective + gradient",6,2143,579,0.0832499999999996
+"579 vertex expanded fit","Rust sparse","objective + gradient",6,2143,579,0.00209166666666665
+"579 vertex expanded fit","Rust dense","objective + gradient",7,2143,579,0.0834999999999999
+"579 vertex expanded fit","Rust sparse","objective + gradient",7,2143,579,0.00208333333333333
+"579 vertex expanded fit","sdmTMB","objective + gradient",7,2143,579,0.00694999999999997

@@ -1,0 +1,49 @@
+"case","engine","phase","trial","observations","vertices","random_effects","seconds"
+"help-tweedie","Rust sparse","optimization",1,969,76,84,0.154999999999994
+"help-tweedie","sdmTMB","optimization",1,969,76,84,0.386000000000003
+"help-tweedie","sdmTMB","optimization",2,969,76,84,0.530999999999999
+"help-tweedie","Rust sparse","optimization",2,969,76,84,0.155000000000001
+"help-tweedie","Rust sparse","optimization",3,969,76,84,0.154000000000003
+"help-tweedie","sdmTMB","optimization",3,969,76,84,0.529000000000003
+"help-tweedie","sdmTMB","optimization",4,969,76,84,0.528000000000006
+"help-tweedie","Rust sparse","optimization",4,969,76,84,0.158000000000001
+"help-tweedie","Rust sparse","optimization",5,969,76,84,0.152999999999992
+"help-tweedie","sdmTMB","optimization",5,969,76,84,0.529000000000011
+"help-tweedie","Rust sparse","objective + gradient",1,969,76,84,0.00257000000000005
+"help-tweedie","sdmTMB","objective + gradient",1,969,76,84,0.00765000000000001
+"help-tweedie","sdmTMB","objective + gradient",2,969,76,84,0.00762
+"help-tweedie","Rust sparse","objective + gradient",2,969,76,84,0.00254999999999995
+"help-tweedie","Rust sparse","objective + gradient",3,969,76,84,0.00254000000000005
+"help-tweedie","sdmTMB","objective + gradient",3,969,76,84,0.0076100000000001
+"help-tweedie","sdmTMB","objective + gradient",4,969,76,84,0.00769000000000005
+"help-tweedie","Rust sparse","objective + gradient",4,969,76,84,0.00254999999999995
+"help-tweedie","Rust sparse","objective + gradient",5,969,76,84,0.00255999999999986
+"help-tweedie","sdmTMB","objective + gradient",5,969,76,84,0.00763000000000005
+"help-tweedie","sdmTMB","objective + gradient",6,969,76,84,0.00765000000000001
+"help-tweedie","Rust sparse","objective + gradient",6,969,76,84,0.00253999999999991
+"help-tweedie","Rust sparse","objective + gradient",7,969,76,84,0.00254999999999995
+"help-tweedie","sdmTMB","objective + gradient",7,969,76,84,0.00762
+"readme-tweedie","Rust sparse","optimization",1,2143,205,213,0.356999999999999
+"readme-tweedie","sdmTMB","optimization",1,2143,205,213,0.719000000000008
+"readme-tweedie","sdmTMB","optimization",2,2143,205,213,0.86699999999999
+"readme-tweedie","Rust sparse","optimization",2,2143,205,213,0.363
+"readme-tweedie","Rust sparse","optimization",3,2143,205,213,0.355000000000004
+"readme-tweedie","sdmTMB","optimization",3,2143,205,213,0.867999999999995
+"readme-tweedie","sdmTMB","optimization",4,2143,205,213,0.870000000000005
+"readme-tweedie","Rust sparse","optimization",4,2143,205,213,0.358000000000004
+"readme-tweedie","Rust sparse","optimization",5,2143,205,213,0.356999999999999
+"readme-tweedie","sdmTMB","optimization",5,2143,205,213,0.872
+"readme-tweedie","Rust sparse","objective + gradient",1,2143,205,213,0.00698999999999998
+"readme-tweedie","sdmTMB","objective + gradient",1,2143,205,213,0.0164699999999999
+"readme-tweedie","sdmTMB","objective + gradient",2,2143,205,213,0.0163799999999999
+"readme-tweedie","Rust sparse","objective + gradient",2,2143,205,213,0.00700999999999993
+"readme-tweedie","Rust sparse","objective + gradient",3,2143,205,213,0.00754999999999995
+"readme-tweedie","sdmTMB","objective + gradient",3,2143,205,213,0.01632
+"readme-tweedie","sdmTMB","objective + gradient",4,2143,205,213,0.01631
+"readme-tweedie","Rust sparse","objective + gradient",4,2143,205,213,0.00700000000000003
+"readme-tweedie","Rust sparse","objective + gradient",5,2143,205,213,0.00696999999999989
+"readme-tweedie","sdmTMB","objective + gradient",5,2143,205,213,0.0165000000000001
+"readme-tweedie","sdmTMB","objective + gradient",6,2143,205,213,0.01634
+"readme-tweedie","Rust sparse","objective + gradient",6,2143,205,213,0.00701999999999998
+"readme-tweedie","Rust sparse","objective + gradient",7,2143,205,213,0.00707999999999998
+"readme-tweedie","sdmTMB","objective + gradient",7,2143,205,213,0.0164

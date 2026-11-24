@@ -1,0 +1,10 @@
+
+Attaching package: ‘sdmRust’
+
+The following objects are masked from ‘package:sdmTMB’:
+
+    make_mesh, tweedie
+
+PASS: 30 zero/positive density cases and derivatives, powers 1.1--1.9
+PASS: unsupported families, invalid response, missingness, row order, offsets, invalid parameters, extreme logits
+PASS: sparse public fitting wrapper, prediction, row-order guard, and malformed pattern rejection

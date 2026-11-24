@@ -1,0 +1,25 @@
+"case","phase","engine","trial","observations","vertices","seconds"
+"documented-binomial","optimization","Rust sparse",1,969,0,0.000660000000000025
+"documented-binomial","optimization","sdmTMB",1,969,0,0.000889999999999986
+"documented-binomial","optimization","sdmTMB",2,969,0,0.000889999999999986
+"documented-binomial","optimization","Rust sparse",2,969,0,0.000580000000000069
+"documented-binomial","optimization","Rust sparse",3,969,0,0.000600000000000023
+"documented-binomial","optimization","sdmTMB",3,969,0,0.000880000000000081
+"documented-binomial","optimization","sdmTMB",4,969,0,0.000900000000000034
+"documented-binomial","optimization","Rust sparse",4,969,0,0.000589999999999975
+"documented-binomial","optimization","Rust sparse",5,969,0,0.000579999999999927
+"documented-binomial","optimization","sdmTMB",5,969,0,0.000889999999999986
+"documented-binomial","objective + gradient","Rust sparse",1,969,0,2.46000000000009e-05
+"documented-binomial","objective + gradient","sdmTMB",1,969,0,4.87000000000009e-05
+"documented-binomial","objective + gradient","sdmTMB",2,969,0,4.84999999999999e-05
+"documented-binomial","objective + gradient","Rust sparse",2,969,0,2.43000000000009e-05
+"documented-binomial","objective + gradient","Rust sparse",3,969,0,2.44e-05
+"documented-binomial","objective + gradient","sdmTMB",3,969,0,4.84999999999999e-05
+"documented-binomial","objective + gradient","sdmTMB",4,969,0,4.84999999999999e-05
+"documented-binomial","objective + gradient","Rust sparse",4,969,0,2.47e-05
+"documented-binomial","objective + gradient","Rust sparse",5,969,0,2.43000000000009e-05
+"documented-binomial","objective + gradient","sdmTMB",5,969,0,4.81000000000009e-05
+"documented-binomial","objective + gradient","sdmTMB",6,969,0,4.7999999999999e-05
+"documented-binomial","objective + gradient","Rust sparse",6,969,0,2.41e-05
+"documented-binomial","objective + gradient","Rust sparse",7,969,0,2.39999999999995e-05
+"documented-binomial","objective + gradient","sdmTMB",7,969,0,4.89000000000004e-05

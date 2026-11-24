@@ -1,0 +1,1 @@
+Documented binomial example checks passed.

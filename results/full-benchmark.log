@@ -1,0 +1,150 @@
+
+Attaching package: ‘sdmRust’
+
+The following objects are masked from ‘package:sdmTMB’:
+
+    make_mesh, tweedie
+
+
+76 vertex control: 969 observations, 76 vertices
+Optimization trial 1 complete
+Optimization trial 2 complete
+Optimization trial 3 complete
+Optimization trial 4 complete
+Optimization trial 5 complete
+              case      engine objective_max_abs gradient_max_abs
+ 76 vertex control  Rust dense      2.501110e-12     3.595346e-12
+ 76 vertex control Rust sparse      2.046363e-12     3.474554e-12
+ 76 vertex control      sdmTMB      0.000000e+00     0.000000e+00
+ fd_gradient_max_abs fitted_parameter_max_abs prediction_max_abs optimizer_exit
+        1.839334e-07             4.929390e-14       1.440891e-09              0
+        1.839334e-07             3.757022e-09       1.767709e-08              0
+        1.417694e-06             0.000000e+00                 NA              0
+     max_grad min_hessian
+ 3.757052e-09    1.504248
+ 3.337750e-06    1.504248
+ 3.757075e-09    1.504248
+              case                phase      engine observations vertices
+ 76 vertex control objective + gradient  Rust dense          969       76
+ 76 vertex control         optimization  Rust dense          969       76
+ 76 vertex control objective + gradient Rust sparse          969       76
+ 76 vertex control         optimization Rust sparse          969       76
+ 76 vertex control objective + gradient      sdmTMB          969       76
+ 76 vertex control         optimization      sdmTMB          969       76
+   seconds
+ 0.0002000
+ 0.0076000
+ 0.0000400
+ 0.0018000
+ 0.0011575
+ 0.0368000
+
+188 vertex target: 969 observations, 188 vertices
+Optimization trial 1 complete
+Optimization trial 2 complete
+Optimization trial 3 complete
+Optimization trial 4 complete
+Optimization trial 5 complete
+              case      engine objective_max_abs gradient_max_abs
+ 188 vertex target  Rust dense      2.728484e-12     3.929301e-12
+ 188 vertex target Rust sparse      2.728484e-12     3.950618e-12
+ 188 vertex target      sdmTMB      0.000000e+00     0.000000e+00
+ fd_gradient_max_abs fitted_parameter_max_abs prediction_max_abs optimizer_exit
+        2.085892e-07             1.028981e-10       3.372831e-10              0
+        1.140021e-07             1.140243e-10       4.309442e-12              0
+        2.185756e-06             0.000000e+00                 NA              0
+     max_grad min_hessian
+ 5.749007e-08    7.044739
+ 8.381562e-11    7.044739
+ 1.135113e-07    7.044739
+              case                phase      engine observations vertices
+ 188 vertex target objective + gradient  Rust dense          969      188
+ 188 vertex target         optimization  Rust dense          969      188
+ 188 vertex target objective + gradient Rust sparse          969      188
+ 188 vertex target         optimization Rust sparse          969      188
+ 188 vertex target objective + gradient      sdmTMB          969      188
+ 188 vertex target         optimization      sdmTMB          969      188
+  seconds
+ 0.002544
+ 0.102200
+ 0.000180
+ 0.007200
+ 0.001812
+ 0.063200
+188 vertex gate (sparse/TMB, each phase <= 1.25): 0.09933775 0.1139241 passed: TRUE 
+
+579 vertex expanded fit: 2143 observations, 579 vertices
+Optimization trial 1 complete
+Optimization trial 2 complete
+Optimization trial 3 complete
+                    case      engine objective_max_abs gradient_max_abs
+ 579 vertex expanded fit  Rust dense      1.546141e-11     2.678746e-11
+ 579 vertex expanded fit Rust sparse      1.455192e-11     2.633271e-11
+ 579 vertex expanded fit      sdmTMB      0.000000e+00     0.000000e+00
+ fd_gradient_max_abs fitted_parameter_max_abs prediction_max_abs optimizer_exit
+        7.525597e-07             1.953331e-08       4.697016e-10              0
+        5.676894e-07             1.953330e-08       4.697061e-10              0
+        5.226955e-06             0.000000e+00                 NA              0
+     max_grad min_hessian
+ 1.953282e-08    3.211166
+ 1.953231e-08    3.211166
+ 5.529443e-05    3.211165
+                    case                phase      engine observations vertices
+ 579 vertex expanded fit objective + gradient  Rust dense         2143      579
+ 579 vertex expanded fit         optimization  Rust dense         2143      579
+ 579 vertex expanded fit objective + gradient Rust sparse         2143      579
+ 579 vertex expanded fit         optimization Rust sparse         2143      579
+ 579 vertex expanded fit objective + gradient      sdmTMB         2143      579
+ 579 vertex expanded fit         optimization      sdmTMB         2143      579
+     seconds
+ 0.083500000
+ 5.598000000
+ 0.002091667
+ 0.138000000
+ 0.006708333
+ 0.372000000
+
+Attaching package: ‘dplyr’
+
+The following objects are masked from ‘package:stats’:
+
+    filter, lag
+
+The following objects are masked from ‘package:base’:
+
+    intersect, setdiff, setequal, union
+
+
+CASE help-tweedie 
+          case      engine objective_abs gradient_abs fd_gradient_abs
+1 help-tweedie Rust sparse  1.305125e-10 2.334972e-10     1.73949e-07
+  parameter_abs optimizer_exit max_gradient min_hessian
+1  2.251532e-13              0 1.126502e-09   0.1019516
+          case engine objective_abs gradient_abs fd_gradient_abs parameter_abs
+1 help-tweedie sdmTMB             0            0    4.004469e-07             0
+  optimizer_exit max_gradient min_hessian
+1              0 1.127249e-09   0.1019516
+Prediction log-scale difference: 7.11232e-10 Inner score: 8.951173e-15 
+
+CASE readme-tweedie 
+            case      engine objective_abs gradient_abs fd_gradient_abs
+1 readme-tweedie Rust sparse  1.700755e-10 2.334776e-10    8.158069e-07
+  parameter_abs optimizer_exit max_gradient min_hessian
+1   1.71032e-07              0 3.681838e-05   0.1566144
+            case engine objective_abs gradient_abs fd_gradient_abs
+1 readme-tweedie sdmTMB             0            0    8.557741e-07
+  parameter_abs optimizer_exit max_gradient min_hessian
+1             0              0 1.710326e-07   0.1566144
+Prediction log-scale difference: 3.007829e-07 Inner score: 1.95486e-14 
+# A tibble: 8 × 9
+  case           engine   phase observations vertices random_effects min_seconds
+  <chr>          <chr>    <chr>        <int>    <int>          <int>       <dbl>
+1 help-tweedie   Rust sp… obje…          969       76             84     0.00254
+2 help-tweedie   Rust sp… opti…          969       76             84     0.153  
+3 help-tweedie   sdmTMB   obje…          969       76             84     0.00761
+4 help-tweedie   sdmTMB   opti…          969       76             84     0.386  
+5 readme-tweedie Rust sp… obje…         2143      205            213     0.00697
+6 readme-tweedie Rust sp… opti…         2143      205            213     0.355  
+7 readme-tweedie sdmTMB   obje…         2143      205            213     0.0163 
+8 readme-tweedie sdmTMB   opti…         2143      205            213     0.719  
+# ℹ 2 more variables: max_seconds <dbl>, seconds <dbl>

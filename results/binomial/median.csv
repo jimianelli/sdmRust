@@ -1,0 +1,5 @@
+"case","phase","engine","observations","vertices","seconds"
+"documented-binomial","objective + gradient","Rust sparse",969,0,2.43000000000009e-05
+"documented-binomial","optimization","Rust sparse",969,0,0.000589999999999975
+"documented-binomial","objective + gradient","sdmTMB",969,0,4.84999999999999e-05
+"documented-binomial","optimization","sdmTMB",969,0,0.000889999999999986

@@ -1,0 +1,7 @@
+Checked source archive: /Users/jim/Documents/ChatGPT/Rust/sdmRust_0.2.0.tar.gz
+SHA256: 53e86fa0238f29c3e4cd530ec3997e268926f862632df522b018cc6623dda991
+R CMD check --no-manual: Status: OK
+Installed local library: /Users/jim/Documents/ChatGPT/Rust/sdmRust/.Rlib
+Vignettes: 26 rendered and rebuilt; each has comparison tables.
+Upstream reference help: 51 unchanged Rd files.
+Repository: local only; no remotes.

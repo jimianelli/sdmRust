@@ -1,0 +1,1 @@
+PASS: clean-session Quarto render; 6 tables, 34 table headers, no nonfinite table cells; package-check Status: OK included. Fresh installed-package fit passed exit, gradient and positive-definite Hessian checks. Manual browser layout/accessibility review was not performed.

@@ -1,0 +1,12 @@
+[1] ‘0.2.0’
+Error in `pkgdown::check_pkgdown()`:
+! In _pkgdown.yml, url is missing.
+ℹ See details in `vignette(pkgdown::metadata)`.
+Backtrace:
+    ▆
+ 1. └─pkgdown::check_pkgdown("sdmRust")
+ 2.   └─pkgdown:::check_urls(pkg)
+ 3.     └─pkgdown:::config_abort(...)
+ 4.       └─cli::cli_abort(message, ..., call = call, .envir = .envir)
+ 5.         └─rlang::abort(...)
+Execution halted

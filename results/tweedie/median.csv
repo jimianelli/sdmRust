@@ -1,0 +1,9 @@
+"case","engine","phase","observations","vertices","random_effects","min_seconds","max_seconds","seconds"
+"help-tweedie","Rust sparse","objective + gradient",969,76,84,0.00253999999999991,0.00257000000000005,0.00254999999999995
+"help-tweedie","Rust sparse","optimization",969,76,84,0.152999999999992,0.158000000000001,0.154999999999994
+"help-tweedie","sdmTMB","objective + gradient",969,76,84,0.0076100000000001,0.00769000000000005,0.00763000000000005
+"help-tweedie","sdmTMB","optimization",969,76,84,0.386000000000003,0.530999999999999,0.529000000000003
+"readme-tweedie","Rust sparse","objective + gradient",2143,205,213,0.00696999999999989,0.00754999999999995,0.00700999999999993
+"readme-tweedie","Rust sparse","optimization",2143,205,213,0.355000000000004,0.363,0.356999999999999
+"readme-tweedie","sdmTMB","objective + gradient",2143,205,213,0.01631,0.0165000000000001,0.0163799999999999
+"readme-tweedie","sdmTMB","optimization",2143,205,213,0.719000000000008,0.872,0.867999999999995

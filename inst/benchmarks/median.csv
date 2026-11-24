@@ -1,0 +1,31 @@
+"case","phase","engine","observations","vertices","seconds","random_effects","min_seconds","max_seconds"
+"76 vertex control","objective + gradient","Rust dense",969,76,2e-04,NA,NA,NA
+"76 vertex control","optimization","Rust dense",969,76,0.00760000000000005,NA,NA,NA
+"76 vertex control","objective + gradient","Rust sparse",969,76,4e-05,NA,NA,NA
+"76 vertex control","optimization","Rust sparse",969,76,0.00179999999999998,NA,NA,NA
+"76 vertex control","objective + gradient","sdmTMB",969,76,0.0011575,NA,NA,NA
+"76 vertex control","optimization","sdmTMB",969,76,0.0368,NA,NA,NA
+"188 vertex target","objective + gradient","Rust dense",969,188,0.002544,NA,NA,NA
+"188 vertex target","optimization","Rust dense",969,188,0.1022,NA,NA,NA
+"188 vertex target","objective + gradient","Rust sparse",969,188,0.00018,NA,NA,NA
+"188 vertex target","optimization","Rust sparse",969,188,0.00720000000000027,NA,NA,NA
+"188 vertex target","objective + gradient","sdmTMB",969,188,0.001812,NA,NA,NA
+"188 vertex target","optimization","sdmTMB",969,188,0.0632000000000001,NA,NA,NA
+"579 vertex expanded fit","objective + gradient","Rust dense",2143,579,0.0834999999999999,NA,NA,NA
+"579 vertex expanded fit","optimization","Rust dense",2143,579,5.59800000000001,NA,NA,NA
+"579 vertex expanded fit","objective + gradient","Rust sparse",2143,579,0.00209166666666665,NA,NA,NA
+"579 vertex expanded fit","optimization","Rust sparse",2143,579,0.137999999999998,NA,NA,NA
+"579 vertex expanded fit","objective + gradient","sdmTMB",2143,579,0.00670833333333333,NA,NA,NA
+"579 vertex expanded fit","optimization","sdmTMB",2143,579,0.372,NA,NA,NA
+"help-tweedie","objective + gradient","Rust sparse",969,76,0.00254999999999995,84,0.00253999999999991,0.00257000000000005
+"help-tweedie","optimization","Rust sparse",969,76,0.154999999999994,84,0.152999999999992,0.158000000000001
+"help-tweedie","objective + gradient","sdmTMB",969,76,0.00763000000000005,84,0.0076100000000001,0.00769000000000005
+"help-tweedie","optimization","sdmTMB",969,76,0.529000000000003,84,0.386000000000003,0.530999999999999
+"readme-tweedie","objective + gradient","Rust sparse",2143,205,0.00700999999999993,213,0.00696999999999989,0.00754999999999995
+"readme-tweedie","optimization","Rust sparse",2143,205,0.356999999999999,213,0.355000000000004,0.363
+"readme-tweedie","objective + gradient","sdmTMB",2143,205,0.0163799999999999,213,0.01631,0.0165000000000001
+"readme-tweedie","optimization","sdmTMB",2143,205,0.867999999999995,213,0.719000000000008,0.872
+"documented-binomial","objective + gradient","Rust sparse",969,0,2.43000000000009e-05,NA,NA,NA
+"documented-binomial","optimization","Rust sparse",969,0,0.000589999999999975,NA,NA,NA
+"documented-binomial","objective + gradient","sdmTMB",969,0,4.84999999999999e-05,NA,NA,NA
+"documented-binomial","optimization","sdmTMB",969,0,0.000889999999999986,NA,NA,NA

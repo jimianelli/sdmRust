@@ -1,0 +1,9 @@
+# Preserve upstream reference material and exact R session/benchmark output.
+inst/upstream/** -whitespace
+results/** -whitespace
+inst/benchmarks/*session.txt -whitespace
+# Markdown hard line breaks and generated HTML intentionally contain whitespace.
+vignettes/** -whitespace
+report.html -whitespace
+# testthat owns snapshot layout, including its terminal separator.
+tests/testthat/_snaps/** -whitespace

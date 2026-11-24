@@ -1,0 +1,43 @@
+
+Attaching package: ‘dplyr’
+
+The following objects are masked from ‘package:stats’:
+
+    filter, lag
+
+The following objects are masked from ‘package:base’:
+
+    intersect, setdiff, setequal, union
+
+
+CASE documented-binomial 
+Rust initial exit= 0 final exit= 0 message= relative convergence (4) 
+sdmTMB initial exit= 0 final exit= 0 message= relative convergence (4) 
+n= 969 m= 0 sdmTMB initial setup+fit= 0.305 Rust prepare= 0.017 
+
+CASE spatial-gaussian-cutoff20 
+Rust initial exit= 1 final exit= 0 message= both X-convergence and relative convergence (5) 
+sdmTMB initial exit= 1 final exit= 0 message= both X-convergence and relative convergence (5) 
+n= 969 m= 76 sdmTMB initial setup+fit= 0.167 Rust prepare= 0.003 
+
+CASE spatial-gaussian-cutoff10 
+Rust initial exit= 1 final exit= 0 message= both X-convergence and relative convergence (5) 
+sdmTMB initial exit= 1 final exit= 0 message= both X-convergence and relative convergence (5) 
+n= 969 m= 188 sdmTMB initial setup+fit= 0.179 Rust prepare= 0.016 
+
+ALL IMPLEMENTED-MODEL CHECKS PASSED
+# A tibble: 12 × 8
+   case       phase engine     n vertices median_seconds min_seconds max_seconds
+   <chr>      <chr> <chr>  <int>    <int>          <dbl>       <dbl>       <dbl>
+ 1 documente… obje… Rust     969        0      0.0000447   0.0000439   0.000047 
+ 2 documente… obje… sdmTMB   969        0      0.0000502   0.0000500   0.0000510
+ 3 documente… opti… Rust     969        0      0.000600    0.000590    0.000670 
+ 4 documente… opti… sdmTMB   969        0      0.000580    0.000570    0.000580 
+ 5 spatial-g… obje… Rust     969      188      0.00264     0.00261     0.00272  
+ 6 spatial-g… obje… sdmTMB   969      188      0.00186     0.00185     0.00189  
+ 7 spatial-g… opti… Rust     969      188      0.105       0.105       0.112    
+ 8 spatial-g… opti… sdmTMB   969      188      0.0648      0.0640      0.0653   
+ 9 spatial-g… obje… Rust     969       76      0.000238    0.000236    0.000244 
+10 spatial-g… obje… sdmTMB   969       76      0.00127     0.00120     0.00130  
+11 spatial-g… opti… Rust     969       76      0.00860     0.00860     0.0093   
+12 spatial-g… opti… sdmTMB   969       76      0.0384      0.0383      0.0390   

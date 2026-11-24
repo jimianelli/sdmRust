@@ -1,0 +1,29 @@
+"case","engine","parameter","estimate"
+"help-tweedie","Rust sparse","b_j",2.16440109721488
+"help-tweedie","Rust sparse","bs",1.94200293911832
+"help-tweedie","Rust sparse","ln_phi",2.61572389819617
+"help-tweedie","Rust sparse","ln_kappa",-1.78402567730952
+"help-tweedie","Rust sparse","ln_tau_O",-0.270733557686154
+"help-tweedie","Rust sparse","thetaf",0.326303878577485
+"help-tweedie","Rust sparse","ln_smooth_sigma",2.57041238296435
+"help-tweedie","sdmTMB","b_j",2.16440109721497
+"help-tweedie","sdmTMB","bs",1.94200293911835
+"help-tweedie","sdmTMB","ln_phi",2.61572389819619
+"help-tweedie","sdmTMB","ln_kappa",-1.78402567730934
+"help-tweedie","sdmTMB","ln_tau_O",-0.270733557686319
+"help-tweedie","sdmTMB","thetaf",0.326303878577438
+"help-tweedie","sdmTMB","ln_smooth_sigma",2.57041238296413
+"readme-tweedie","Rust sparse","b_j",2.36657770900112
+"readme-tweedie","Rust sparse","bs",0.619698780897835
+"readme-tweedie","Rust sparse","ln_phi",2.54053706126411
+"readme-tweedie","Rust sparse","ln_kappa",-1.75714473455105
+"readme-tweedie","Rust sparse","ln_tau_O",-0.131323106573749
+"readme-tweedie","Rust sparse","thetaf",0.341222696311621
+"readme-tweedie","Rust sparse","ln_smooth_sigma",2.63389110622159
+"readme-tweedie","sdmTMB","b_j",2.36657772365629
+"readme-tweedie","sdmTMB","bs",0.619698809185194
+"readme-tweedie","sdmTMB","ln_phi",2.54053703596613
+"readme-tweedie","sdmTMB","ln_kappa",-1.75714470953434
+"readme-tweedie","sdmTMB","ln_tau_O",-0.131323090678026
+"readme-tweedie","sdmTMB","thetaf",0.341222688447149
+"readme-tweedie","sdmTMB","ln_smooth_sigma",2.63389093518962

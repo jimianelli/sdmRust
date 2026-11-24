@@ -1,0 +1,53 @@
+
+
+processing file: report.qmd
+1/25                    
+2/25 [setup]            
+3/25                    
+4/25 [tbl-timing]       
+5/25                    
+6/25 [tbl-dimensions]   
+7/25                    
+8/25 [tbl-baseline]     
+9/25                    
+10/25 [unnamed-chunk-1]  
+11/25                    
+12/25 [sparse-load]      
+13/25                    
+14/25 [unnamed-chunk-2]  
+15/25                    
+16/25 [tbl-sparse-timing]
+17/25                    
+18/25 [tbl-sparse-setup] 
+19/25                    
+20/25 [tbl-sparse-check] 
+21/25                    
+22/25 [tbl-validation]   
+23/25                    
+24/25 [environment]      
+25/25                    
+output file: report.knit.md
+
+pandoc 
+  to: html
+  output-file: report.html
+  standalone: true
+  embed-resources: true
+  section-divs: true
+  html-math-method: mathjax
+  wrap: none
+  default-image-extension: png
+  toc: true
+  
+metadata
+  document-css: false
+  link-citations: true
+  date-format: long
+  lang: en
+  title: 'sdmRust: refactoring and benchmarking selected sdmTMB computations in Rust'
+  author: Research software prototype
+  date: '2026-11-23'
+  lightbox: true
+  
+Output created: report.html
+

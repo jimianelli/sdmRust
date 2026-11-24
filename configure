@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+if ! command -v cargo >/dev/null 2>&1; then
+  echo 'Cargo is required. Install stable Rust from https://rustup.rs and put cargo on PATH.' >&2
+  exit 1
+fi
+cargo --version
+rustc --version

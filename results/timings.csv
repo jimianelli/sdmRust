@@ -1,0 +1,73 @@
+"case","engine","phase","trial","n","vertices","seconds"
+"documented-binomial","Rust","optimization",1,969,0,0.00067
+"documented-binomial","sdmTMB","optimization",1,969,0,0.000579999999999998
+"documented-binomial","sdmTMB","optimization",2,969,0,0.000569999999999999
+"documented-binomial","Rust","optimization",2,969,0,0.000609999999999999
+"documented-binomial","Rust","optimization",3,969,0,6e-04
+"documented-binomial","sdmTMB","optimization",3,969,0,0.00058
+"documented-binomial","sdmTMB","optimization",4,969,0,0.00058
+"documented-binomial","Rust","optimization",4,969,0,0.000590000000000002
+"documented-binomial","Rust","optimization",5,969,0,0.000589999999999997
+"documented-binomial","sdmTMB","optimization",5,969,0,0.000580000000000003
+"documented-binomial","Rust","objective + gradient",1,969,0,4.56e-05
+"documented-binomial","sdmTMB","objective + gradient",1,969,0,5.095e-05
+"documented-binomial","sdmTMB","objective + gradient",2,969,0,5.025e-05
+"documented-binomial","Rust","objective + gradient",2,969,0,4.475e-05
+"documented-binomial","Rust","objective + gradient",3,969,0,4.7e-05
+"documented-binomial","sdmTMB","objective + gradient",3,969,0,5.01500000000001e-05
+"documented-binomial","sdmTMB","objective + gradient",4,969,0,5.03e-05
+"documented-binomial","Rust","objective + gradient",4,969,0,4.63e-05
+"documented-binomial","Rust","objective + gradient",5,969,0,4.405e-05
+"documented-binomial","sdmTMB","objective + gradient",5,969,0,5.005e-05
+"documented-binomial","sdmTMB","objective + gradient",6,969,0,5.01499999999999e-05
+"documented-binomial","Rust","objective + gradient",6,969,0,4.465e-05
+"documented-binomial","Rust","objective + gradient",7,969,0,4.39000000000001e-05
+"documented-binomial","sdmTMB","objective + gradient",7,969,0,4.99500000000001e-05
+"spatial-gaussian-cutoff20","Rust","optimization",1,969,76,0.0093
+"spatial-gaussian-cutoff20","sdmTMB","optimization",1,969,76,0.0390000000000001
+"spatial-gaussian-cutoff20","sdmTMB","optimization",2,969,76,0.0382999999999999
+"spatial-gaussian-cutoff20","Rust","optimization",2,969,76,0.0088000000000001
+"spatial-gaussian-cutoff20","Rust","optimization",3,969,76,0.00859999999999985
+"spatial-gaussian-cutoff20","sdmTMB","optimization",3,969,76,0.0384
+"spatial-gaussian-cutoff20","sdmTMB","optimization",4,969,76,0.0385000000000002
+"spatial-gaussian-cutoff20","Rust","optimization",4,969,76,0.00860000000000021
+"spatial-gaussian-cutoff20","Rust","optimization",5,969,76,0.00859999999999985
+"spatial-gaussian-cutoff20","sdmTMB","optimization",5,969,76,0.0382999999999999
+"spatial-gaussian-cutoff20","Rust","objective + gradient",1,969,76,0.000238
+"spatial-gaussian-cutoff20","sdmTMB","objective + gradient",1,969,76,0.00121
+"spatial-gaussian-cutoff20","sdmTMB","objective + gradient",2,969,76,0.001204
+"spatial-gaussian-cutoff20","Rust","objective + gradient",2,969,76,0.000238
+"spatial-gaussian-cutoff20","Rust","objective + gradient",3,969,76,0.000235999999999997
+"spatial-gaussian-cutoff20","sdmTMB","objective + gradient",3,969,76,0.001278
+"spatial-gaussian-cutoff20","sdmTMB","objective + gradient",4,969,76,0.001272
+"spatial-gaussian-cutoff20","Rust","objective + gradient",4,969,76,0.000241999999999997
+"spatial-gaussian-cutoff20","Rust","objective + gradient",5,969,76,0.000238
+"spatial-gaussian-cutoff20","sdmTMB","objective + gradient",5,969,76,0.001272
+"spatial-gaussian-cutoff20","sdmTMB","objective + gradient",6,969,76,0.001294
+"spatial-gaussian-cutoff20","Rust","objective + gradient",6,969,76,0.000244
+"spatial-gaussian-cutoff20","Rust","objective + gradient",7,969,76,0.000241999999999997
+"spatial-gaussian-cutoff20","sdmTMB","objective + gradient",7,969,76,0.00129799999999999
+"spatial-gaussian-cutoff10","Rust","optimization",1,969,188,0.1055
+"spatial-gaussian-cutoff10","sdmTMB","optimization",1,969,188,0.0648
+"spatial-gaussian-cutoff10","sdmTMB","optimization",2,969,188,0.0640000000000001
+"spatial-gaussian-cutoff10","Rust","optimization",2,969,188,0.1117
+"spatial-gaussian-cutoff10","Rust","optimization",3,969,188,0.1057
+"spatial-gaussian-cutoff10","sdmTMB","optimization",3,969,188,0.0647999999999996
+"spatial-gaussian-cutoff10","sdmTMB","optimization",4,969,188,0.0652999999999999
+"spatial-gaussian-cutoff10","Rust","optimization",4,969,188,0.1055
+"spatial-gaussian-cutoff10","Rust","optimization",5,969,188,0.105099999999999
+"spatial-gaussian-cutoff10","sdmTMB","optimization",5,969,188,0.0643999999999998
+"spatial-gaussian-cutoff10","Rust","objective + gradient",1,969,188,0.00262
+"spatial-gaussian-cutoff10","sdmTMB","objective + gradient",1,969,188,0.00186
+"spatial-gaussian-cutoff10","sdmTMB","objective + gradient",2,969,188,0.00184999999999995
+"spatial-gaussian-cutoff10","Rust","objective + gradient",2,969,188,0.00271999999999998
+"spatial-gaussian-cutoff10","Rust","objective + gradient",3,969,188,0.00267000000000003
+"spatial-gaussian-cutoff10","sdmTMB","objective + gradient",3,969,188,0.00185000000000002
+"spatial-gaussian-cutoff10","sdmTMB","objective + gradient",4,969,188,0.00186
+"spatial-gaussian-cutoff10","Rust","objective + gradient",4,969,188,0.00264000000000003
+"spatial-gaussian-cutoff10","Rust","objective + gradient",5,969,188,0.00268999999999998
+"spatial-gaussian-cutoff10","sdmTMB","objective + gradient",5,969,188,0.00189
+"spatial-gaussian-cutoff10","sdmTMB","objective + gradient",6,969,188,0.00186
+"spatial-gaussian-cutoff10","Rust","objective + gradient",6,969,188,0.00262
+"spatial-gaussian-cutoff10","Rust","objective + gradient",7,969,188,0.00260999999999996
+"spatial-gaussian-cutoff10","sdmTMB","objective + gradient",7,969,188,0.00189

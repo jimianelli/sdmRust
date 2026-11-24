@@ -1,0 +1,5 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+Build: cargo build --release --offline; LTO=true; codegen-units=1
+Development toolchain: RUSTUP_HOME=/private/tmp/tmb-rust-rustup CARGO_HOME=/private/tmp/tmb-rust-cargo
+R dependency library: /private/tmp/sdmrust-Rlib plus the user's installed R library

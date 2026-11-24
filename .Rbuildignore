@@ -1,0 +1,15 @@
+^\.git$
+^\.gitignore$
+^target$
+^results$
+^report.*$
+^scripts$
+^docs$
+^README\.md$
+^_pkgdown\.yml$
+^\.Rlib$
+^.*\.tar\.gz$
+^.*\.Rcheck$
+^src/rust-target$
+^vignettes/.*\.html$
+^LICENSE$

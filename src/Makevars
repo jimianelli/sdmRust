@@ -1,0 +1,14 @@
+RUST_LIB = rust-target/release/libsdmrust.a
+OBJECTS = init.o
+PKG_LIBS = $(RUST_LIB) -lm -lpthread -ldl
+
+all: $(SHLIB)
+
+$(SHLIB): $(RUST_LIB)
+
+$(RUST_LIB): rust/lib.rs rust/sparse.rs rust/tweedie.rs ../Cargo.toml ../Cargo.lock
+	cargo build --manifest-path ../Cargo.toml --target-dir rust-target --release --offline
+
+clean:
+	rm -f $(OBJECTS) $(SHLIB)
+	rm -rf rust-target

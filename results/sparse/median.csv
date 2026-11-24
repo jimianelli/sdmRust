@@ -1,0 +1,19 @@
+"case","phase","engine","observations","vertices","seconds"
+"76 vertex control","objective + gradient","Rust dense",969,76,2e-04
+"76 vertex control","optimization","Rust dense",969,76,0.00760000000000005
+"76 vertex control","objective + gradient","Rust sparse",969,76,4e-05
+"76 vertex control","optimization","Rust sparse",969,76,0.00179999999999998
+"76 vertex control","objective + gradient","sdmTMB",969,76,0.0011575
+"76 vertex control","optimization","sdmTMB",969,76,0.0368
+"188 vertex target","objective + gradient","Rust dense",969,188,0.002544
+"188 vertex target","optimization","Rust dense",969,188,0.1022
+"188 vertex target","objective + gradient","Rust sparse",969,188,0.00018
+"188 vertex target","optimization","Rust sparse",969,188,0.00720000000000027
+"188 vertex target","objective + gradient","sdmTMB",969,188,0.001812
+"188 vertex target","optimization","sdmTMB",969,188,0.0632000000000001
+"579 vertex expanded fit","objective + gradient","Rust dense",2143,579,0.0834999999999999
+"579 vertex expanded fit","optimization","Rust dense",2143,579,5.59800000000001
+"579 vertex expanded fit","objective + gradient","Rust sparse",2143,579,0.00209166666666665
+"579 vertex expanded fit","optimization","Rust sparse",2143,579,0.137999999999998
+"579 vertex expanded fit","objective + gradient","sdmTMB",2143,579,0.00670833333333333
+"579 vertex expanded fit","optimization","sdmTMB",2143,579,0.372

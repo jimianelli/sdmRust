@@ -1,0 +1,52 @@
+
+Attaching package: ‘dplyr’
+
+The following objects are masked from ‘package:stats’:
+
+    filter, lag
+
+The following objects are masked from ‘package:base’:
+
+    intersect, setdiff, setequal, union
+
+
+Attaching package: ‘sdmRust’
+
+The following objects are masked from ‘package:sdmTMB’:
+
+    make_mesh, tweedie
+
+
+CASE help-tweedie 
+          case      engine objective_abs gradient_abs fd_gradient_abs
+1 help-tweedie Rust sparse  1.305125e-10 2.334972e-10     1.73949e-07
+  parameter_abs optimizer_exit max_gradient min_hessian
+1  2.251532e-13              0 1.126502e-09   0.1019516
+          case engine objective_abs gradient_abs fd_gradient_abs parameter_abs
+1 help-tweedie sdmTMB             0            0    4.004469e-07             0
+  optimizer_exit max_gradient min_hessian
+1              0 1.127249e-09   0.1019516
+Prediction log-scale difference: 7.11232e-10 Inner score: 8.951173e-15 
+
+CASE readme-tweedie 
+            case      engine objective_abs gradient_abs fd_gradient_abs
+1 readme-tweedie Rust sparse  1.700755e-10 2.334776e-10    8.158069e-07
+  parameter_abs optimizer_exit max_gradient min_hessian
+1   1.71032e-07              0 3.681838e-05   0.1566144
+            case engine objective_abs gradient_abs fd_gradient_abs
+1 readme-tweedie sdmTMB             0            0    8.557741e-07
+  parameter_abs optimizer_exit max_gradient min_hessian
+1             0              0 1.710326e-07   0.1566144
+Prediction log-scale difference: 3.007829e-07 Inner score: 1.95486e-14 
+# A tibble: 8 × 9
+  case           engine   phase observations vertices random_effects min_seconds
+  <chr>          <chr>    <chr>        <int>    <int>          <int>       <dbl>
+1 help-tweedie   Rust sp… obje…          969       76             84     0.00268
+2 help-tweedie   Rust sp… opti…          969       76             84     0.160  
+3 help-tweedie   sdmTMB   obje…          969       76             84     0.00735
+4 help-tweedie   sdmTMB   opti…          969       76             84     0.386  
+5 readme-tweedie Rust sp… obje…         2143      205            213     0.00699
+6 readme-tweedie Rust sp… opti…         2143      205            213     0.358  
+7 readme-tweedie sdmTMB   obje…         2143      205            213     0.0159 
+8 readme-tweedie sdmTMB   opti…         2143      205            213     0.704  
+# ℹ 2 more variables: max_seconds <dbl>, seconds <dbl>

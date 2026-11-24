@@ -1,0 +1,24 @@
+* installing *source* package ‘sdmRust’ ...
+** this is package ‘sdmRust’ version ‘0.2.0’
+** using staged installation
+cargo 1.100.0 (3acc79c0c 2026-11-05)
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+** libs
+using C compiler: ‘Apple clang version 21.0.0 (clang-2100.4.1.1)’
+using SDK: ‘MacOSX27.2.sdk’
+make: Nothing to be done for `all'.
+installing to /private/tmp/sdmrust-Rlib/00LOCK-sdmRust/00new/sdmRust/libs
+** R
+** data
+*** moving datasets to lazyload DB
+** inst
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** installing vignettes
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (sdmRust)

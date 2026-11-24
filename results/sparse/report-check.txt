@@ -1,0 +1,1 @@
+PASS: self-contained HTML rendered, 7 tables, expanded case and gate result present, no nonfinite values.

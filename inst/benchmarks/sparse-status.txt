@@ -1,0 +1,3 @@
+188-vertex comparison (sparse/TMB): objective + gradient 0.099x; optimization 0.114x.
+Gate passed. Expanded fit completed and verified.
+All executed numerical checks passed.

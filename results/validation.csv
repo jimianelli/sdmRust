@@ -1,0 +1,79 @@
+"case","metric","value","limit","rule","pass"
+"documented-binomial","objective agreement",0,1e-06,"below",TRUE
+"documented-binomial","gradient agreement",9.65894031423886e-15,1e-05,"below",TRUE
+"documented-binomial","central difference gradient",4.54747561828839e-07,0.002,"below",TRUE
+"documented-binomial","objective agreement",0,1e-06,"below",TRUE
+"documented-binomial","gradient agreement",4.88498130835069e-15,1e-05,"below",TRUE
+"documented-binomial","central difference gradient",3.73132697850664e-07,0.002,"below",TRUE
+"documented-binomial","objective agreement",0,1e-06,"below",TRUE
+"documented-binomial","gradient agreement",4.17443857259059e-14,1e-05,"below",TRUE
+"documented-binomial","central difference gradient",4.96836461749695e-07,0.002,"below",TRUE
+"documented-binomial","objective agreement",0,1e-06,"below",TRUE
+"documented-binomial","gradient agreement",1.64313007644523e-14,1e-05,"below",TRUE
+"documented-binomial","central difference gradient",9.95367931602015e-08,0.002,"below",TRUE
+"documented-binomial","objective agreement",0,1e-06,"below",TRUE
+"documented-binomial","gradient agreement",8.88178419700125e-16,1e-05,"below",TRUE
+"documented-binomial","central difference gradient",3.1549227960323e-07,0.002,"below",TRUE
+"documented-binomial","Rust optimizer exit",0,0.5,"below",TRUE
+"documented-binomial","Rust max gradient",3.05199773542597e-06,1e-04,"below",TRUE
+"documented-binomial","Rust minimum Hessian eigenvalue",0.217995560601314,0,"above",TRUE
+"documented-binomial","sdmTMB optimizer exit",0,0.5,"below",TRUE
+"documented-binomial","sdmTMB max gradient",3.05199778261045e-06,1e-04,"below",TRUE
+"documented-binomial","sdmTMB minimum Hessian eigenvalue",0.217995560601595,0,"above",TRUE
+"documented-binomial","fitted parameter agreement",1.77635683940025e-15,1e-04,"below",TRUE
+"documented-binomial","wrapper fit agreement",0,1e-06,"below",TRUE
+"documented-binomial","prediction agreement",4.50525061701512e-09,1e-04,"below",TRUE
+"spatial-gaussian-cutoff20","objective agreement",2.27373675443232e-13,1e-06,"below",TRUE
+"spatial-gaussian-cutoff20","gradient agreement",1.7123338787225e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff20","central difference gradient",1.03704330456367e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff20","objective agreement",1.59161572810262e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff20","gradient agreement",2.867039938792e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff20","central difference gradient",1.91634107693517e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff20","objective agreement",1.13686837721616e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff20","gradient agreement",2.78177481050079e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff20","central difference gradient",2.77440321383438e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff20","objective agreement",2.27373675443232e-13,1e-06,"below",TRUE
+"spatial-gaussian-cutoff20","gradient agreement",1.51765058853393e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff20","central difference gradient",2.96740722660616e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff20","objective agreement",1.13686837721616e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff20","gradient agreement",1.64024349658121e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff20","central difference gradient",2.05318340107397e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff20","Rust optimizer exit",0,0.5,"below",TRUE
+"spatial-gaussian-cutoff20","Rust max gradient",3.75705155875039e-09,1e-04,"below",TRUE
+"spatial-gaussian-cutoff20","Rust minimum Hessian eigenvalue",1.50424844720568,0,"above",TRUE
+"spatial-gaussian-cutoff20","sdmTMB optimizer exit",0,0.5,"below",TRUE
+"spatial-gaussian-cutoff20","sdmTMB max gradient",3.75708434308634e-09,1e-04,"below",TRUE
+"spatial-gaussian-cutoff20","sdmTMB minimum Hessian eigenvalue",1.50424844718643,0,"above",TRUE
+"spatial-gaussian-cutoff20","fitted parameter agreement",4.48530101948563e-14,1e-04,"below",TRUE
+"spatial-gaussian-cutoff20","wrapper fit agreement",0,1e-06,"below",TRUE
+"spatial-gaussian-cutoff20","prediction agreement",1.44089096210109e-09,1e-04,"below",TRUE
+"spatial-gaussian-cutoff20","observation covariance integration",2.04636307898909e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff20","conditional random effect score",5.32907051820075e-15,1e-08,"below",TRUE
+"spatial-gaussian-cutoff20","conditional Hessian minimum eigenvalue",0.112377686517312,0,"above",TRUE
+"spatial-gaussian-cutoff10","objective agreement",2.50111042987555e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff10","gradient agreement",2.07968098045571e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff10","central difference gradient",2.27386806272989e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff10","objective agreement",3.63797880709171e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff10","gradient agreement",1.87710957888498e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff10","central difference gradient",2.91894465931364e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff10","objective agreement",1.13686837721616e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff10","gradient agreement",1.64789446736695e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff10","central difference gradient",2.81065851481799e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff10","objective agreement",1.36424205265939e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff10","gradient agreement",2.03642658291869e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff10","central difference gradient",2.05447925338831e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff10","objective agreement",1.81898940354586e-12,1e-06,"below",TRUE
+"spatial-gaussian-cutoff10","gradient agreement",2.1316282072803e-12,1e-05,"below",TRUE
+"spatial-gaussian-cutoff10","central difference gradient",2.737482560633e-07,0.002,"below",TRUE
+"spatial-gaussian-cutoff10","Rust optimizer exit",0,0.5,"below",TRUE
+"spatial-gaussian-cutoff10","Rust max gradient",5.74900695937686e-08,1e-04,"below",TRUE
+"spatial-gaussian-cutoff10","Rust minimum Hessian eigenvalue",7.04473946314191,0,"above",TRUE
+"spatial-gaussian-cutoff10","sdmTMB optimizer exit",0,0.5,"below",TRUE
+"spatial-gaussian-cutoff10","sdmTMB max gradient",6.45795301191574e-08,1e-04,"below",TRUE
+"spatial-gaussian-cutoff10","sdmTMB minimum Hessian eigenvalue",7.04473946301281,0,"above",TRUE
+"spatial-gaussian-cutoff10","fitted parameter agreement",4.19581036581462e-12,1e-04,"below",TRUE
+"spatial-gaussian-cutoff10","wrapper fit agreement",0,1e-06,"below",TRUE
+"spatial-gaussian-cutoff10","prediction agreement",3.37283090345863e-10,1e-04,"below",TRUE
+"spatial-gaussian-cutoff10","observation covariance integration",6.82121026329696e-13,1e-06,"below",TRUE
+"spatial-gaussian-cutoff10","conditional random effect score",3.5527136788005e-15,1e-08,"below",TRUE
+"spatial-gaussian-cutoff10","conditional Hessian minimum eigenvalue",0.153986918325069,0,"above",TRUE

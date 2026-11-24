@@ -1,0 +1,23 @@
+template:
+  bootstrap: 5
+reference:
+- title: Model fitting
+  contents:
+  - sdmRust
+  - make_mesh
+  - tweedie
+  - predict.sdmRust
+  - coef.sdmRust
+  - print.sdmRust
+- title: Numerical interface and benchmarks
+  contents:
+  - sdmrust_prepare
+  - sdmrust_objective
+  - sdmrust_load
+  - benchmark_comparison
+  - upstream_help
+
+- title: Shared example data
+  contents:
+  - surveydata
+  - ohio_sf

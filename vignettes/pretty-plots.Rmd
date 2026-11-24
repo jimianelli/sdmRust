@@ -1,0 +1,132 @@
+---
+title: "sdmRust companion: Making pretty maps with sdmTMB output"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+bibliography: refs.bib
+csl: mee.csl
+vignette: >
+  %\VignetteIndexEntry{sdmRust companion: Making pretty maps with sdmTMB output}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## sdmTMB and sdmRust comparison
+
+| Aspect | sdmTMB | sdmRust 0.2.0 |
+|:--|:--|:--|
+| This topic | Upstream implementation and examples below | Partial: fitted means; new-location spatial predictions pending |
+| Numerical backend | RTMB/TMB sparse automatic differentiation | Rust sparse numeric Cholesky, likelihood and Laplace derivatives |
+| Formula and mesh preparation | Native upstream preparation | Reused upstream conventions; Tweedie smoother preparation currently depends on sdmTMB |
+| Validated distributions | Broad family support | Bernoulli/logit without fields; Gaussian/identity and Tweedie/log spatial models |
+| Uncertainty and derived indices | Upstream methods | Fixed-effect Hessian checks; predictive uncertainty and index methods pending |
+
+The measured table compares the **validated Tweedie spatial-smoother examples**.
+For a pending topic it is a common benchmark, not a performance claim for that topic.
+Times are local measurements; optimization excludes preparation and uncertainty.
+
+```{r comparison, echo=FALSE, message=FALSE}
+bench <- sdmRust::benchmark_comparison()
+bench <- bench[bench$phase == 'objective + gradient' &
+                 bench$case %in% c('help-tweedie', 'readme-tweedie'), ]
+a <- bench[bench$engine == 'sdmTMB', c('case', 'seconds')]
+b <- bench[bench$engine == 'Rust sparse', c('case', 'seconds')]
+names(a)[2] <- 'sdmTMB_ms'; names(b)[2] <- 'sdmRust_ms'
+tab <- merge(a, b, by='case')
+tab$sdmTMB_ms <- 1000*tab$sdmTMB_ms; tab$sdmRust_ms <- 1000*tab$sdmRust_ms
+gt::fmt_number(gt::gt(tab), columns=c('sdmTMB_ms','sdmRust_ms'), decimals=3)
+```
+
+## Upstream sdmTMB reference material
+
+The following text and literal code document **sdmTMB**, not additional
+sdmRust capabilities. It is retained for comparison and migration planning.
+Reference chunks are displayed without execution. Upstream authors retain
+copyright; the snapshot is GPL-3, commit
+`13c6cd3e58479bb8e42079cd782c6f73a22adb63`.
+The original file is also installed under `upstream/vignettes`.
+
+
+
+**If the code in this vignette has not been evaluated, a rendered version is available on the [documentation site](https://sdmTMB.github.io/sdmTMB/index.html) under 'Articles'.**
+
+```r
+sf_installed <- require("sf", quietly = TRUE)
+ggplot_installed <- require("ggplot2", quietly = TRUE)
+rnaturalearth_installed <- require("rnaturalearth", quietly = TRUE)
+rnaturalearthdata_installed <- require("rnaturalearthdata", quietly = TRUE)
+pkgs <- sf_installed && ggplot_installed && rnaturalearth_installed && rnaturalearthdata_installed
+EVAL <- identical(Sys.getenv("NOT_CRAN"), "true") && pkgs
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = EVAL,
+  purl = EVAL
+)
+```
+
+This vignette illustrates how to make gridded/raster maps of sdmTMB output (or gridded data from any source) on a base map of class sf.
+
+```r
+library(ggplot2)
+library(sdmTMB)
+```
+
+First, we will download coastline data for our region. 
+We will use a medium resolution version. For applied situations on finer scales, you may want to use `scale = "large"`.
+
+```r
+map_data <- rnaturalearth::ne_countries(
+  scale = "medium",
+  returnclass = "sf", country = "canada")
+# Crop the polygon for plotting and efficiency:
+# st_bbox(map_data) # find the rough coordinates
+bc_coast <- suppressWarnings(suppressMessages(
+  sf::st_crop(map_data,
+    c(xmin = -134, ymin = 46, xmax = -120, ymax = 57))))
+```
+
+Transform our map into UTM 9 coordinates, which is the equal-area projection we fit in:
+
+```r
+utm_zone9 <- 3156
+bc_coast_proj <- sf::st_transform(bc_coast, crs = utm_zone9)
+```
+
+If you don't know the crs number (3156 above), you can look it up by googling it or looking on <https://epsg.io/>. For example, <https://epsg.io/3156>.
+
+Look at our base map:
+
+```r
+ggplot(bc_coast_proj) + geom_sf()
+```
+
+Now we will fit a model and predict on a grid. The coordinates X and Y are already UTM zone 9 coordinates (in km).
+
+```r
+d <- subset(pcod, year == 2017)
+pcod_spde <- make_mesh(d, c("X", "Y"), cutoff = 30)
+m <- sdmTMB(density ~ 0 + depth_scaled + depth_scaled2,
+  data = d, mesh = pcod_spde, family = tweedie(link = "log"))
+p <- predict(m, newdata = qcs_grid)
+```
+
+We can use `sf::st_boundary()` to help find reasonable limits on our map (output not shown):
+
+```r
+sf::st_boundary(bc_coast_proj)
+```
+
+Finally, we will combine our gridded predictions with the base map. 
+We will multiply the `X` and `Y` columns by 1000 because we worked in UTM km for model fitting (to avoid computational issues with the scale of the range parameter):
+
+```r
+ggplot(bc_coast_proj) + geom_sf() +
+  geom_raster(data = p, aes(x = X * 1000, y = Y * 1000, fill = exp(est))) +
+  xlim(230957.7, 1157991 - 300000) +
+  ylim(5366427, 6353456 - 200000) +
+  scale_fill_viridis_c() +
+  theme_light() +
+  labs(fill = "Predicted\ndensity") +
+  labs(x = "Longitude", y = "Latitude")
+```

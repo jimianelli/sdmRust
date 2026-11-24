@@ -1,0 +1,2 @@
+PASS: unsupported families, invalid response, missingness, row order, offsets, invalid parameters, extreme logits
+PASS: sparse public fitting wrapper, prediction, row-order guard, and malformed pattern rejection

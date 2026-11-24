@@ -1,0 +1,590 @@
+---
+title: "sdmRust companion: Introduction to modelling with sdmTMB"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+bibliography: refs.bib
+csl: mee.csl
+vignette: >
+  %\VignetteIndexEntry{sdmRust companion: Introduction to modelling with sdmTMB}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## sdmTMB and sdmRust comparison
+
+| Aspect | sdmTMB | sdmRust 0.2.0 |
+|:--|:--|:--|
+| This topic | Upstream implementation and examples below | Implemented: Bernoulli, Gaussian spatial, Tweedie spatial with one smoother |
+| Numerical backend | RTMB/TMB sparse automatic differentiation | Rust sparse numeric Cholesky, likelihood and Laplace derivatives |
+| Formula and mesh preparation | Native upstream preparation | Reused upstream conventions; Tweedie smoother preparation currently depends on sdmTMB |
+| Validated distributions | Broad family support | Bernoulli/logit without fields; Gaussian/identity and Tweedie/log spatial models |
+| Uncertainty and derived indices | Upstream methods | Fixed-effect Hessian checks; predictive uncertainty and index methods pending |
+
+The measured table compares the **validated Tweedie spatial-smoother examples**.
+For a pending topic it is a common benchmark, not a performance claim for that topic.
+Times are local measurements; optimization excludes preparation and uncertainty.
+
+```{r comparison, echo=FALSE, message=FALSE}
+bench <- sdmRust::benchmark_comparison()
+bench <- bench[bench$phase == 'objective + gradient' &
+                 bench$case %in% c('help-tweedie', 'readme-tweedie'), ]
+a <- bench[bench$engine == 'sdmTMB', c('case', 'seconds')]
+b <- bench[bench$engine == 'Rust sparse', c('case', 'seconds')]
+names(a)[2] <- 'sdmTMB_ms'; names(b)[2] <- 'sdmRust_ms'
+tab <- merge(a, b, by='case')
+tab$sdmTMB_ms <- 1000*tab$sdmTMB_ms; tab$sdmRust_ms <- 1000*tab$sdmRust_ms
+gt::fmt_number(gt::gt(tab), columns=c('sdmTMB_ms','sdmRust_ms'), decimals=3)
+```
+
+## Executed sdmRust example
+
+This chunk runs the same spatial Tweedie depth-smoother specification as the
+upstream help example, including the smoother's Gaussian random effects.
+
+```{r rust-fit, message=FALSE}
+library(sdmRust)
+d <- sdmTMB::pcod_2011
+mesh <- sdmRust::make_mesh(d, c('X', 'Y'), cutoff=20)
+fit <- sdmRust::sdmRust(density ~ s(depth), data=d, mesh=mesh,
+                        family=sdmRust::tweedie(link='log'))
+fit
+head(predict(fit))
+stopifnot(fit$model$convergence == 0L, fit$max_gradient < 1e-4,
+          fit$pos_def_hessian)
+```
+
+## Upstream sdmTMB reference material
+
+The following text and literal code document **sdmTMB**, not additional
+sdmRust capabilities. It is retained for comparison and migration planning.
+Reference chunks are displayed without execution. Upstream authors retain
+copyright; the snapshot is GPL-3, commit
+`13c6cd3e58479bb8e42079cd782c6f73a22adb63`.
+The original file is also installed under `upstream/vignettes`.
+
+
+
+**If the code in this vignette has not been evaluated, a rendered version is available on the [documentation site](https://sdmTMB.github.io/sdmTMB/index.html) under 'Articles'.**
+
+```r
+dplyr_installed <- require("dplyr", quietly = TRUE)
+ggplot_installed <- require("ggplot2", quietly = TRUE)
+sdmTMBextra_installed <- require("sdmTMBextra", quietly = TRUE)
+pkgs <- dplyr_installed && ggplot_installed && sdmTMBextra_installed
+EVAL <- identical(Sys.getenv("NOT_CRAN"), "true") && pkgs
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.asp = 0.618,
+  eval = EVAL,
+  purl = EVAL
+)
+```
+
+```r
+library(ggplot2)
+library(dplyr)
+library(sdmTMB)
+```
+
+## Why spatial models?
+
+Observations collected close together in space tend to be more similar than observations far apart.
+Nearby sites share habitat, environmental conditions, and other factors we often haven't measured.
+A standard GLM assumes every observation is independent, so it treats 10 nearby samples as 10 independent pieces of information when they may carry much less.
+The result is standard errors that are too small and conclusions that are more confident than the data support.
+
+sdmTMB deals with this by adding *spatial random fields* to a GLM or GLMM.
+A random field is a smooth, estimated surface that captures spatial patterns your covariates don't explain.
+In this article, we will:
+
+1. look at the data,
+2. fit a non-spatial model as a baseline,
+3. add a spatial random field and see what changes,
+4. add spatiotemporal random fields,
+5. switch to modelling biomass density,
+6. check the model,
+7. predict and map the results, and
+8. plot covariate effects.
+
+## The data
+
+We will use built-in data for Pacific cod from a fisheries-independent trawl survey.
+Each row is one survey tow (sampling event):
+
+- `density` is biomass density in kg/km^2^ (catch divided by the area swept by the trawl).
+- `present` is 1 if any Pacific cod were caught and 0 otherwise.
+- `X` and `Y` are coordinates in UTM zone 9, in km. You can add UTM columns to your own data with `add_utm_columns()`.
+- `depth` is depth in meters.
+- `depth_scaled` is log(depth), centered at its mean and divided by its standard deviation. Working on the log scale reflects that a 10 m change matters more in shallow water than in deep water. Scaling keeps coefficients a reasonable size, and a 1-unit change in `depth_scaled` is a 1-SD change in log depth.
+
+Before fitting anything, it helps to look at the data:
+
+```r
+ggplot(pcod, aes(X, Y, col = density)) +
+  geom_point() +
+  coord_fixed() +
+  scale_colour_viridis_c(trans = "sqrt") +
+  labs(colour = "Density", title = "Observed survey tows")
+```
+
+```r
+glimpse(pcod)
+```
+
+Notice that high and low densities cluster in space.
+This clustering is what spatial random fields will capture.
+
+## A non-spatial baseline
+
+We'll start with a logistic regression of whether Pacific cod were caught (`present`) as a function of depth.
+We include depth and depth squared (`I(depth_scaled^2)`) so that the probability of catching cod can peak at intermediate depths.
+With `spatial = "off"`, `sdmTMB()` fits a standard GLM:
+
+```r
+m <- sdmTMB(
+  present ~ depth_scaled + I(depth_scaled^2),
+  data = pcod,
+  family = binomial(link = "logit"),
+  spatial = "off"
+)
+m
+```
+
+For comparison, here's the same model with `glm()`:
+
+```r
+m0 <- glm(
+  present ~ depth_scaled + I(depth_scaled^2),
+  data = pcod,
+  family = binomial(link = "logit")
+)
+summary(m0)
+```
+
+The parameter estimates and standard errors are the same.
+The negative quadratic term means the probability of catching cod rises and then falls with depth.
+Because we used a logit link, the coefficients are on the log-odds scale.
+
+## Adding a spatial random field
+
+### The mesh
+
+To include a spatial random field, sdmTMB needs a *mesh*: a network of triangles covering the study area.
+The random field is estimated at the mesh vertices (corners of the triangles) and interpolated between them.
+
+```r
+mesh <- make_mesh(pcod, c("X", "Y"), cutoff = 10)
+plot(mesh)
+```
+
+The circles are observations and the triangle corners are the mesh vertices.
+`cutoff` is the minimum distance between vertices, in the units of `X` and `Y` (here, km).
+Smaller values give a finer mesh that can capture finer spatial patterns but is slower to fit.
+A good approach is to start with a relatively coarse mesh and then check whether a finer mesh changes your conclusions.
+See `?make_mesh` for other ways to build a mesh.
+
+### Fitting the model
+
+Now we fit the same model with `spatial = "on"` and our `mesh`:
+
+```r
+m1 <- sdmTMB(
+  present ~ depth_scaled + I(depth_scaled^2),
+  data = pcod,
+  mesh = mesh,
+  family = binomial(link = "logit"),
+  spatial = "on"
+)
+```
+
+It's a good habit to run `sanity()` after fitting any model.
+It checks for common convergence and estimation problems:
+
+```r
+sanity(m1)
+```
+
+```r
+m1
+```
+
+Two new parameters appear in the output:
+
+* `Matérn range`: the distance at which two locations are effectively independent (about 13% correlated). Here, locations more than about 40 km apart have little spatial correlation.
+* `Spatial SD` (`sigma_O`, for "omega"): how much the spatial random field varies. Larger values mean more spatial variation that depth doesn't explain. Here, it is on the logit scale.
+
+### What changed?
+
+Let's compare the depth coefficients with and without the spatial field:
+
+```r
+coefs <- bind_rows(
+  mutate(tidy(m), model = "Non-spatial"),
+  mutate(tidy(m1), model = "Spatial")
+)
+ggplot(coefs, aes(estimate, term, colour = model)) +
+  geom_pointrange(aes(xmin = conf.low, xmax = conf.high),
+    position = position_dodge(width = 0.4)) +
+  geom_vline(xintercept = 0, lty = 2) +
+  labs(x = "Estimate (log odds)", y = NULL, colour = NULL)
+```
+
+The confidence intervals are much wider with the spatial random field.
+The non-spatial model treated nearby tows as independent and was overconfident.
+The estimates themselves also changed. Here, the depth effect became stronger (a more peaked curve), but estimates can shift in either direction once spatial correlation is accounted for.
+
+We can also compare the models with AIC (lower is better):
+
+```r
+AIC(m, m1)
+```
+
+The spatial model is strongly favoured.
+
+> **Under the hood:** The random field is a Gaussian random field with a Matérn covariance function.
+> sdmTMB uses the SPDE approach (Lindgren et al. 2011) to approximate it with a Gaussian Markov random field on the mesh vertices.
+> This is what makes the models fast to fit.
+> See the [model description](https://sdmTMB.github.io/sdmTMB/articles/model-description.html) for the equations.
+
+## Adding spatiotemporal random fields
+
+The spatial random field is constant through time.
+It captures *persistent* spatial patterns, such as areas that always have high density.
+To also capture patterns that change from year to year, we add *spatiotemporal* random fields.
+This needs a `time` argument naming the column with the time step and a choice of how the fields are related through time:
+
+* `"iid"`: each year's field is independent;
+* `"ar1"`: each year's field is correlated with the previous year's;
+* `"rw"`: each year's field is the previous year's field plus a random change (a random walk).
+
+We'll use `"iid"`, which is a simple starting point.
+The `"ar1"` and `"rw"` options assume evenly spaced time steps, so with this survey (which was not run every year) we would need to fill in the missing years with the `extra_time` argument.
+
+```r
+m2 <- sdmTMB(
+  present ~ depth_scaled + I(depth_scaled^2),
+  data = pcod,
+  mesh = mesh,
+  family = binomial(link = "logit"),
+  spatial = "on",
+  time = "year",
+  spatiotemporal = "iid"
+)
+sanity(m2)
+m2
+```
+
+The new parameter is `Spatiotemporal IID SD` (`sigma_E`, for "epsilon"): how much the spatial pattern varies from year to year beyond the persistent spatial field.
+
+```r
+AIC(m1, m2)
+```
+
+## Modelling biomass density
+
+So far we've modelled presence or absence.
+Often we're more interested in biomass density, which is continuous but has many exact zeros (tows that caught nothing).
+The Tweedie distribution handles this kind of data.
+We keep the same covariates and random fields and change only the response and family:
+
+```r
+m3 <- sdmTMB(
+  density ~ depth_scaled + I(depth_scaled^2),
+  data = pcod,
+  mesh = mesh,
+  family = tweedie(link = "log"),
+  spatial = "on",
+  time = "year",
+  spatiotemporal = "iid"
+)
+sanity(m3)
+m3
+```
+
+We can get the estimates and confidence intervals as data frames with `tidy()`.
+With a log link, exponentiating a coefficient gives the multiplicative change in density for a 1-unit change in the covariate:
+
+```r
+tidy(m3)
+```
+
+And for the random field and observation parameters:
+
+```r
+tidy(m3, "ran_pars")
+```
+
+We've seen `range`, `sigma_O`, and `sigma_E` already.
+The Tweedie distribution adds two parameters:
+
+* `phi`: the dispersion parameter, which controls how variable observations are around the mean.
+* `tweedie_p`: the power parameter, between 1 and 2. Values closer to 1 behave more like a Poisson distribution and values closer to 2 behave more like a gamma distribution.
+
+By default, the spatial and spatiotemporal fields share the same range.
+Set `share_range = FALSE` to estimate them separately.
+If we had used AR1 spatiotemporal fields, we would also see `rho`, the correlation between years (between -1 and 1).
+
+## Checking the model
+
+`sanity()` checks that the model converged, but not whether it fits the data well.
+For that, we look at residuals.
+Randomized quantile residuals should be approximately normally distributed with mean 0 and standard deviation 1 if the model is consistent with the data:
+
+```r
+set.seed(1)
+pcod$resids <- residuals(m3, type = "mle-mvn") # randomized quantile residuals
+qqnorm(pcod$resids)
+abline(0, 1)
+ggplot(pcod, aes(X, Y, col = resids)) +
+  scale_colour_gradient2() +
+  geom_point() +
+  facet_wrap(~year) +
+  coord_fixed()
+```
+
+Look for an approximately straight line in the QQ plot and no large patches of positive or negative residuals in the maps.
+Strong spatial patterns suggest missing covariates, a misspecified model, or a mesh that is too coarse.
+
+We can also use simulation-based residuals with the DHARMa package:
+
+```r
+set.seed(19283)
+s <- simulate(m3, nsim = 300, type = "mle-mvn")
+dharma_residuals(s, m3)
+```
+
+See `?residuals.sdmTMB()` and the [residual checking article](https://sdmtmb.github.io/sdmTMB/articles/residual-checking.html).
+
+## Predicting and mapping
+
+To make maps, we predict on a grid covering the whole survey area.
+The package includes a grid for this survey, `qcs_grid`, with 2 x 2 km cells.
+The grid needs every covariate used in the model.
+See [this discussion](https://github.com/sdmTMB/sdmTMB/discussions/151) for suggestions on making your own grid.
+
+```r
+glimpse(qcs_grid)
+```
+
+Our model has spatiotemporal fields, so we need a copy of the grid for each year:
+
+```r
+grid_yrs <- replicate_df(qcs_grid, "year", unique(pcod$year))
+```
+
+Now we predict on the new data:
+
+```r
+predictions <- predict(m3, newdata = grid_yrs)
+```
+
+Let's make a small function to help make maps.
+
+```r
+plot_map <- function(dat, column) {
+  ggplot(dat, aes(X, Y, fill = {{ column }})) +
+    geom_raster() +
+    coord_fixed()
+}
+```
+
+The `{{ }}` syntax is a "[tidy-eval helper](https://ggplot2.tidyverse.org/reference/tidyeval.html)" that lets us pass an unquoted column name to ggplot.
+
+### The parts of a prediction
+
+The prediction is the sum of several parts, all on the link scale (here, log):
+
+```
+est = est_non_rf + omega_s + epsilon_st
+```
+
+* `est_non_rf`: the part from the fixed effects (here, depth);
+* `omega_s`: the spatial random field (persistent spatial patterns);
+* `epsilon_st`: the spatiotemporal random fields (year-specific patterns);
+* `est_rf`: the two random field parts combined (`omega_s + epsilon_st`);
+* `est`: the full prediction, which is usually what you want for maps.
+
+We can check that the parts add up:
+
+```r
+all.equal(
+  predictions$est,
+  predictions$est_non_rf + predictions$omega_s + predictions$epsilon_st
+)
+```
+
+First, the full predictions.
+We use `exp()` to convert from the log scale to biomass density:
+
+```r
+plot_map(predictions, exp(est)) +
+  scale_fill_viridis_c(
+    trans = "sqrt",
+    # trim extreme high values to make spatial variation more visible:
+    na.value = "yellow", limits = c(0, quantile(exp(predictions$est), 0.995))
+  ) +
+  facet_wrap(~year) +
+  ggtitle("Prediction (fixed effects + all random effects)",
+    subtitle = paste("maximum estimated biomass density =", round(max(exp(predictions$est))))
+  )
+```
+
+The fixed effects only (depth). This is the same every year:
+
+```r
+plot_map(predictions, exp(est_non_rf)) +
+  scale_fill_viridis_c(trans = "sqrt") +
+  ggtitle("Prediction (fixed effects only)")
+```
+
+The spatial random field.
+These are persistent deviations from the depth effect: areas that are consistently higher (red) or lower (blue) than depth alone predicts.
+They represent spatially structured factors, such as habitat, that the model doesn't include:
+
+```r
+plot_map(predictions, omega_s) +
+  scale_fill_gradient2() +
+  ggtitle("Spatial random effects only")
+```
+
+The spatiotemporal random fields.
+These are deviations that change from year to year, beyond the depth effect and the persistent spatial field:
+
+```r
+plot_map(predictions, epsilon_st) +
+  scale_fill_gradient2() +
+  facet_wrap(~year) +
+  ggtitle("Spatiotemporal random effects only")
+```
+
+### Uncertainty
+
+To get uncertainty on the predictions, we can set `nsim` in `predict()`.
+This draws many sets of values for the parameters and random effects, consistent with their estimated uncertainty and correlations, and makes a prediction for each draw.
+(Technically, the draws come from a multivariate normal distribution defined by the estimated values and the *joint precision matrix*, the inverse of the covariance matrix, of all fixed and random effects.)
+Here we take 100 draws and summarize them for each grid cell with `apply()`:
+
+```r
+set.seed(1)
+sim <- predict(m3, newdata = grid_yrs, nsim = 100)
+sim_last <- sim[grid_yrs$year == max(grid_yrs$year), ] # just plot last year
+pred_last <- predictions[predictions$year == max(grid_yrs$year), ]
+pred_last$lwr <- apply(exp(sim_last), 1, quantile, probs = 0.025)
+pred_last$upr <- apply(exp(sim_last), 1, quantile, probs = 0.975)
+pred_last$sd <- apply(exp(sim_last), 1, sd)
+pred_last$cv <- apply(exp(sim_last), 1, function(x) sd(x) / mean(x))
+```
+
+The coefficient of variation (CV; SD divided by the mean) shows where the predictions are most uncertain relative to their size:
+
+```r
+plot_map(pred_last, cv) +
+  scale_fill_viridis_c()
+```
+
+## Plotting covariate effects
+
+To see the effect of depth, we predict across a range of depths while ignoring the random fields (`re_form = NA`).
+We make the depths in meters and convert them to `depth_scaled` the same way the data were prepared:
+
+```r
+nd <- data.frame(depth = seq(min(pcod$depth), max(pcod$depth), length.out = 100))
+nd$depth_scaled <- (log(nd$depth) - pcod$depth_mean[1]) / pcod$depth_sd[1]
+nd$year <- 2015L # the year doesn't matter with re_form = NA here, but is required
+
+p <- predict(m3, newdata = nd, se_fit = TRUE, re_form = NA)
+
+ggplot(p, aes(depth, exp(est),
+  ymin = exp(est - 1.96 * est_se),
+  ymax = exp(est + 1.96 * est_se)
+)) +
+  geom_line() +
+  geom_ribbon(alpha = 0.4) +
+  coord_cartesian(expand = FALSE) +
+  labs(x = "Depth (m)", y = "Biomass density (kg/km2)")
+```
+
+The [ggeffects](https://sdmTMB.github.io/sdmTMB/articles/ggeffects.html) and [visreg](https://sdmTMB.github.io/sdmTMB/articles/visreg.html) packages can make these plots for you.
+For example:
+
+```r
+ggeffects::ggpredict(m3, "depth_scaled [all]") |> plot()
+```
+
+## Recap and next steps
+
+The steps we followed apply to most sdmTMB analyses:
+
+1. Look at the data and put coordinates in a projection with distances in meaningful units (e.g., UTMs in km).
+2. Make a mesh with `make_mesh()`.
+3. Fit models with `sdmTMB()`, building up from simpler to more complex.
+4. Run `sanity()` on each model.
+5. Check residuals.
+6. Interpret parameters with `tidy()` and compare models (e.g., with `AIC()` or `sdmTMB_cv()`).
+7. Predict on a grid with `predict()` to make maps, and use `nsim` for uncertainty.
+
+Where to go next:
+
+* [Index standardization](https://sdmTMB.github.io/sdmTMB/articles/index-standardization.html): calculate total abundance or biomass over time from predictions.
+* [Residual checking](https://sdmTMB.github.io/sdmTMB/articles/residual-checking.html): more on model checking.
+* [Cross-validation](https://sdmTMB.github.io/sdmTMB/articles/cross-validation.html): compare models by how well they predict new data.
+* [Delta models](https://sdmTMB.github.io/sdmTMB/articles/delta-models.html): model presence and positive density separately.
+* [Spatial trend models](https://sdmTMB.github.io/sdmTMB/articles/spatial-trend-models.html): spatially varying coefficients.
+* [Forecasting](https://sdmTMB.github.io/sdmTMB/articles/forecasting.html): predict into future years.
+
+### Time-varying effects
+
+Covariate effects can also change through time.
+Here, we let the intercept and depth effects follow an AR1 process (each year's values correlated with the previous year's) with `time_varying_type = "ar1"`.
+With `"ar1"`, the coefficients in the main formula are the average values, and the time-varying process estimates each year's deviation from them.
+We use `extra_time` to include every year between the first and last survey so the time steps are evenly spaced.
+To keep the example simple and fast, we leave out the spatiotemporal fields.
+See `?sdmTMB` for the other options for `time_varying_type`.
+
+```r
+m4 <- sdmTMB(
+  density ~ depth_scaled + I(depth_scaled^2),
+  data = pcod,
+  time_varying = ~ 1 + depth_scaled + I(depth_scaled^2),
+  time_varying_type = "ar1",
+  extra_time = 2003:2017,
+  mesh = mesh,
+  family = tweedie(link = "log"),
+  spatial = "on",
+  time = "year",
+  spatiotemporal = "off"
+)
+sanity(m4)
+m4
+```
+
+To plot the depth effect for each year, we predict for every combination of depth and year:
+
+```r
+nd <- expand.grid(
+  depth = seq(50, 400, length.out = 50),
+  year = unique(pcod$year)
+)
+nd$depth_scaled <- (log(nd$depth) - pcod$depth_mean[1]) / pcod$depth_sd[1]
+
+p <- predict(m4, newdata = nd, se_fit = TRUE, re_form = NA)
+
+ggplot(p, aes(depth, exp(est),
+  ymin = exp(est - 1.96 * est_se),
+  ymax = exp(est + 1.96 * est_se),
+  group = as.factor(year)
+)) +
+  geom_line(aes(colour = year), lwd = 1) +
+  geom_ribbon(aes(fill = year), alpha = 0.1) +
+  scale_colour_viridis_c() +
+  scale_fill_viridis_c() +
+  coord_cartesian(expand = FALSE) +
+  labs(x = "Depth (m)", y = "Biomass density (kg/km2)")
+```
+
+## References
+
+Lindgren, F., Rue, H., and Lindström, J. 2011. An explicit link between Gaussian fields and Gaussian Markov random fields: the stochastic partial differential equation approach. Journal of the Royal Statistical Society: Series B 73(4): 423--498.

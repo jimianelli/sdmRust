@@ -1,0 +1,1 @@
+PASS: 51 unchanged upstream help files; 26 companion sources and 26 built HTML vignettes with comparison tables.

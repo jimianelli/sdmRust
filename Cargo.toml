@@ -1,0 +1,11 @@
+[package]
+name = "sdmrust"
+version = "0.2.0"
+edition = "2021"
+license = "GPL-3.0-only"
+[lib]
+path = "src/rust/lib.rs"
+crate-type = ["staticlib", "cdylib", "rlib"]
+[profile.release]
+lto = true
+codegen-units = 1

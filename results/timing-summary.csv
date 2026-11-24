@@ -1,0 +1,13 @@
+"case","phase","engine","n","vertices","median_seconds","min_seconds","max_seconds"
+"documented-binomial","objective + gradient","Rust",969,0,4.475e-05,4.39000000000001e-05,4.7e-05
+"documented-binomial","objective + gradient","sdmTMB",969,0,5.01500000000001e-05,4.99500000000001e-05,5.095e-05
+"documented-binomial","optimization","Rust",969,0,6e-04,0.000589999999999997,0.00067
+"documented-binomial","optimization","sdmTMB",969,0,0.00058,0.000569999999999999,0.000580000000000003
+"spatial-gaussian-cutoff10","objective + gradient","Rust",969,188,0.00264000000000003,0.00260999999999996,0.00271999999999998
+"spatial-gaussian-cutoff10","objective + gradient","sdmTMB",969,188,0.00186,0.00184999999999995,0.00189
+"spatial-gaussian-cutoff10","optimization","Rust",969,188,0.1055,0.105099999999999,0.1117
+"spatial-gaussian-cutoff10","optimization","sdmTMB",969,188,0.0647999999999996,0.0640000000000001,0.0652999999999999
+"spatial-gaussian-cutoff20","objective + gradient","Rust",969,76,0.000238,0.000235999999999997,0.000244
+"spatial-gaussian-cutoff20","objective + gradient","sdmTMB",969,76,0.001272,0.001204,0.00129799999999999
+"spatial-gaussian-cutoff20","optimization","Rust",969,76,0.00860000000000021,0.00859999999999985,0.0093
+"spatial-gaussian-cutoff20","optimization","sdmTMB",969,76,0.0384,0.0382999999999999,0.0390000000000001
