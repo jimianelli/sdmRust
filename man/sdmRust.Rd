@@ -31,8 +31,9 @@ Gaussian/identity with a field, or Tweedie/log with a field.}
 \item{spatial}{Either on or off.}
 
 \item{start}{Optional outer-parameter starting vector in the Rust ordering.
-For spatial-only Tweedie fits the automatic start sets the Matérn range
-to the mean coordinate standard deviation and the spatial field SD to one.}
+For spatial and AR(1) Tweedie fits the automatic start sets the Matérn range
+to the mean coordinate standard deviation and the spatial field SD to one.
+For AR(1), this SD describes the stationary field.}
 
 \item{backend}{Sparse by default. Dense is a Gaussian test oracle. For Gaussian models, \code{laplace} tests the shared spatial engine.}
 \item{time}{For a spatiotemporal fit, the name of the numeric year column.}

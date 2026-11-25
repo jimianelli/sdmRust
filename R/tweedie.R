@@ -316,7 +316,8 @@ sdmrust_laplace_objective <- function(
   structured = TRUE,
   reverse = TRUE,
   newton_solver = "rust",
-  direct = newton_solver == "supernodal"
+  direct = newton_solver == "supernodal" ||
+    (isTRUE(d$ar1) && !is.null(d$spatial_prior) && is.loaded("sdm_ar1_eval", PACKAGE = "sdmRust"))
 ) {
   seed <- NULL
   profile <- NULL

@@ -1,6 +1,6 @@
 Package: sdmRust
 Title: Sparse Spatial Models with a Rust Numerical Backend
-Version: 0.2.1
+Version: 0.2.2
 Authors@R: person("Jim", "Ianelli", role = c("aut", "cre"), email = "jim.ianelli@gmail.com")
 Description: Fits Bernoulli regressions, Gaussian spatial models, and
     Tweedie spatial models with an optional penalized depth smoother. Also

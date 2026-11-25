@@ -338,8 +338,9 @@ sdmrust_objective <- function(prepared, newton_solver = c("rust", "supernodal"))
 #' @inheritParams sdmrust_prepare
 #' @inheritParams sdmrust_objective
 #' @param start Optional outer-parameter starting vector in the Rust ordering.
-#'   For spatial-only Tweedie fits the automatic start sets the Matérn range
+#'   For spatial and AR(1) Tweedie fits the automatic start sets the Matérn range
 #'   to the mean coordinate standard deviation and the spatial field SD to one.
+#'   For AR(1), this SD describes the stationary field.
 #' @return An sdmRust object containing coefficients, optimizer details, Hessian,
 #'   checked maximum gradient and prepared objective.
 #' @seealso [sdmTMB::sdmTMB()], [predict.sdmRust()], [benchmark_comparison()]
@@ -367,7 +368,7 @@ sdmRust <- function(
   obj <- sdmrust_objective(d, match.arg(newton_solver))
   if (is.null(start)) {
     start <- if (d$family == "tweedie") d$start else rep(0, d$p)
-    if (d$family == "tweedie" && !isTRUE(d$ar1)) {
+    if (d$family == "tweedie") {
       # Start the Matérn range at the mean coordinate SD and the field SD at one.
       distance <- mean(apply(mesh$loc_xy, 2L, sd))
       if (is.finite(distance) && distance > 0) {

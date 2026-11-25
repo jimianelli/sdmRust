@@ -107,6 +107,7 @@ test_that("stationary AR(1) Tweedie handles unsampled years and both rho signs",
   expect_equal(p$m, p$field_vertices * 5L + 3L)
   o <- sdmrust_objective(p)
   super <- sdmrust_objective(p, newton_solver = "supernodal")
+  copied <- sdmrust_laplace_objective(p, direct = FALSE)
   ord <- p$upstream_order
   key <- names(r$tmb_obj$par)[ord]
   for (rho in c(-0.4, 0, 0.65)) {
@@ -116,6 +117,7 @@ test_that("stationary AR(1) Tweedie handles unsampled years and both rho signs",
     rt[ord] <- t
     want <- c(r$tmb_obj$fn(rt), as.numeric(r$tmb_obj$gr(rt))[ord])
     expect_lt(max(abs(o$evaluate(t)-want)), 1e-6)
+    expect_equal(o$evaluate(t), copied$evaluate(t), tolerance = 1e-8)
     expect_lt(max(abs(super$evaluate(t)-want)), 1e-6)
     expect_lt(unname(o$diagnostics(t)["inner_score"]), 1e-8)
   }

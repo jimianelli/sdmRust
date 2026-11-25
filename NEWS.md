@@ -1,3 +1,7 @@
+# sdmRust 0.2.2
+
+* Stationary Tweedie AR(1) fits now start the spatial range at the survey scale and use the registered native interface to pass the sparse arrays without copying them on each evaluation.
+
 # sdmRust 0.2.1
 
 * Spatial Tweedie fits now initialize range from the survey coordinates and field SD at one when using automatic starts.
