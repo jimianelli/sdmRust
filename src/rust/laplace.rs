@@ -56,9 +56,7 @@ impl Observation for Tweedie {
         tweedie::kernel(eta, y, phi, shape)
     }
     fn constant(y: &[f64], phi: D, shape: D) -> Option<D> {
-        y.iter().try_fold(D::c(0.), |f, &r| {
-            Some(f + tweedie::constant(r, phi, shape)?)
-        })
+        tweedie::constant(y, phi, shape)
     }
 }
 

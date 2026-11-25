@@ -1,7 +1,7 @@
 ---
 title: "sdmRust: sparse spatial models, Tweedie examples, and R package comparisons"
 author: "sdmRust contributors"
-date: "2026-11-24"
+date: "2026-11-25"
 lang: en
 lightbox: true
 format:
@@ -54,7 +54,9 @@ likelihoods, mode solving, numeric factors, or derivatives. Formula processing,
 mesh creation and Tweedie smoother preparation reuse upstream code. R's Matrix
 package supplies fill-reducing permutations and symbolic factor envelopes once
 per prepared model. The default solver performs numeric factorizations in Rust.
-Stationary AR(1) fits can also use CHOLMOD for the Newton steps.
+Stationary AR(1) fits can also use CHOLMOD for the Newton steps. The pollock
+benchmark below compares versions 0.2.0 and 0.2.1. The Pacific cod and other
+benchmark sections retain the measurements from their original builds.
 
 ## Bering Sea pollock survey maps {#sec-bering-pollock-maps}
 
@@ -121,11 +123,12 @@ isotropic Matérn field and a Laplace marginal likelihood.
 ```{r}
 #| label: pollock-speed-data
 #| include: false
-pollock_trials <- read.csv("results/bering-pollock-speed/fits.csv") |>
+pollock_trials <- read.csv("results/bering-pollock-tuned/fits.csv") |>
   mutate(age = factor(age, c("younger", "older"), c("1–3", "4–15")),
-         engine = factor(engine, c("sdmRust", "tinyVAST", "sdmTMB")))
-stopifnot(nrow(pollock_trials) == 72L,
-          all(count(pollock_trials, age, engine, phase)$n == 6L),
+         engine = factor(engine, c("sdmRust", "sdmRust-0.2.0", "tinyVAST", "sdmTMB"),
+                         c("sdmRust 0.2.1", "sdmRust 0.2.0", "tinyVAST", "sdmTMB")))
+stopifnot(nrow(pollock_trials) == 128L,
+          all(count(pollock_trials, age, engine, phase)$n == 8L),
           all(pollock_trials$optimizer_code == 0, pollock_trials$max_gradient < 1e-4,
               pollock_trials$min_hessian_eigenvalue > 0))
 pollock_times <- pollock_trials |>
@@ -134,25 +137,28 @@ pollock_times <- pollock_trials |>
   mutate(interval = sprintf("%.4f (%.3f–%.3f)", med, low, high)) |>
   select(age, engine, phase, med, interval) |>
   pivot_wider(names_from = phase, values_from = c(med, interval)) |>
-  mutate(ratio = med_Repeat / med_Repeat[engine == "sdmRust"], .by = age) |>
+  mutate(ratio = med_Repeat / med_Repeat[engine == "sdmRust 0.2.1"], .by = age) |>
   arrange(age, engine)
 ```
 
-**tinyVAST had the shortest median fit time for both age groups**, in both the
-first and repeat fits. On repeat fits it used 22% less time than sdmRust for
-ages 1–3 and 40% less for ages 4–15. sdmRust used 16% less time than sdmTMB
-for ages 1–3. Their repeat medians for ages 4–15 were only 5 ms apart, with
-overlapping trial ranges.
+**sdmRust 0.2.1 was fastest for both age groups on this survey and mesh.**
+Median repeat fits took 84.0 ms for ages 1–3 and 86.5 ms for ages 4–15.
+tinyVAST took 215 and 217 ms, respectively. The earlier Rust version took
+274.5 and 363.5 ms. The new version also finished first in fresh R sessions.
+
+The November 24 benchmark found tinyVAST fastest for both age groups.
+The November 25 test reruns that Rust version (0.2.0) alongside the revised
+version (0.2.1), tinyVAST and sdmTMB on the same machine. [Original 72 fits](results/bering-pollock-speed/fits.csv)
 
 ```{r}
 #| label: tbl-pollock-speed
 #| echo: false
-#| tbl-cap: "Wall-clock seconds per complete fit. Each entry gives the median and the minimum–maximum across six independent R sessions. The ratio divides the package’s repeat-fit median by the sdmRust repeat-fit median for the same age group."
+#| tbl-cap: "Wall-clock seconds per complete fit. Each entry gives the median and the minimum–maximum across eight independent R sessions. The ratio divides the package’s repeat-fit median by the sdmRust 0.2.1 repeat-fit median for the same age group."
 pollock_times |>
   select(age, engine, interval_First, interval_Repeat, ratio) |>
   gt() |>
   cols_label(age = "Ages", engine = "Package", interval_First = "First fit (s)",
-             interval_Repeat = "Repeat fit (s)", ratio = "Repeat / sdmRust") |>
+             interval_Repeat = "Repeat fit (s)", ratio = "Repeat / 0.2.1") |>
   fmt_number(ratio, decimals = 2)
 ```
 
@@ -161,7 +167,7 @@ It includes package-specific setup, optimization and the package’s normal
 post-fit Hessian or uncertainty work. The first fit starts in a fresh R process
 with the namespaces loaded. The repeat fit rebuilds the model in that same
 process using the original data and package starting values. The order of engines
-was balanced across six trials, the age-group order alternated, and all fits ran
+was balanced across eight trials, the age-group order alternated, and all fits ran
 serially with one numerical thread on an Apple M4 Max. Input preparation, the
 shared mesh, package loading, mapping and independent validation were outside
 the clock.
@@ -187,19 +193,68 @@ pollock_trials |>
   fmt_number(columns = c(intercept, range_km, field_sd, dispersion, power, nll), decimals = 3)
 ```
 
-All 72 fits returned optimizer code 0 and positive-definite outer Hessians.
+All 128 fits returned optimizer code 0 and positive-definite outer Hessians.
 The largest absolute gradient was `r formatC(max(pollock_trials$max_gradient), format="e", digits=1)`.
-Across all runs, the maximum absolute difference from sdmRust was
+Across all runs, the maximum absolute difference from sdmRust 0.2.1 was
 `r formatC(max(pollock_trials$abs_nll_difference), format="e", digits=1)` in NLL and
 `r formatC(max(pollock_trials$max_abs_difference_kg_ha), format="g", digits=2)` kg/ha
 in fitted biomass at the survey locations.
 
-To reproduce the test, run `Rscript --vanilla scripts/benchmark-bering-pollock.R`
-from the repository root. Supply the pinned survey RDA as an optional argument
-for an offline run. The benchmark imports the data preparation function from the
-mapping script above. [Benchmark script](scripts/benchmark-bering-pollock.R) ·
-[All 72 fits and numerical checks](results/bering-pollock-speed/fits.csv) ·
-[R and package versions](results/bering-pollock-speed/environment.txt)
+#### Why the original Rust fits took longer
+
+sdmRust 0.2.0 inherited zero starting values for log κ and log τ from the
+upstream setup. With coordinates in kilometres, this starts the Matérn range at
+2.83 km. The fitted ranges were 310 km for ages 1–3 and 693 km for ages 4–15.
+tinyVAST initializes the range from the mean standard deviation of the two
+survey coordinates. This gives a starting range of 269 km for the pollock survey.
+Version 0.2.1 uses that distance and an initial spatial
+standard deviation of one for spatial-only Tweedie fits. Supplying a starting
+vector still gives the caller full control. [tinyVAST initialization](https://github.com/vast-lib/tinyVAST/blob/1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b/R/fit.R#L506)
+
+A second cost occurred inside each Rust likelihood evaluation. For every positive
+catch, the Tweedie density sums a series. At a given power, two log-gamma terms
+and their derivatives depend on the term number alone. Version 0.2.0 recalculated
+them for each station. Version 0.2.1 computes commonly used terms once per
+parameter vector and reuses them across stations. Terms above index 256 are
+evaluated directly. The series retains its original stopping rule and full
+normalization. This reuse is specific to the Rust implementation. At a common parameter vector, each
+Rust evaluation fell from 2.87 to 1.17 ms for ages 1–3 and from 2.58 to 1.13 ms
+for ages 4–15. On the original kernel, changing only the starting values cut
+optimizer evaluations from 75 to 34 and from 116 to 35. The two changes
+therefore address the number of evaluations and the time spent in each one.
+
+```{r}
+#| label: tbl-pollock-profile
+#| echo: false
+#| tbl-cap: "Median of eight profiling runs. Optimizer evaluations count parameter vectors at which the joint objective and gradient must be recomputed, including refinement and the final optimizer restart. The evaluation-only timing repeats 30 uncached calls at a common parameter vector per age group. These measurements are separate from the complete-fit timings."
+pollock_profile <- read.csv("results/bering-pollock-tuned/optimizer.csv")
+stopifnot(nrow(pollock_profile) == 64L, all(pollock_profile$score < 1e-4),
+          all(count(pollock_profile, age, engine, initial)$n == 8L),
+          all(summarise(pollock_profile, n = n_distinct(evaluation_point), .by = age)$n == 1L))
+pollock_profile |>
+  mutate(age = factor(age, c("younger", "older"), c("1–3", "4–15")),
+         version = if_else(engine == "sdmRust", "0.2.1", "0.2.0"),
+         start = factor(initial, c("Upstream", "Survey"), c("2.83 km", "Survey scale"))) |>
+  summarise(evaluations = median(calls), optimizer_ms = 1000 * median(optimizer_s),
+            eval_ms = median(eval_ms), .by = c(age, version, start)) |>
+  arrange(age, version, start) |>
+  gt() |> cols_label(age = "Ages", version = "Rust version", start = "Starting range¹",
+                     evaluations = "Evaluations", optimizer_ms = "Optimizer (ms)",
+                     eval_ms = "One evaluation (ms)") |>
+  fmt_number(optimizer_ms, decimals = 1) |> fmt_number(eval_ms, decimals = 2) |>
+  tab_source_note("¹ The survey-scale start also sets field SD to one. Both starts are tested in each version.")
+```
+
+To reproduce all four rows per age group, install sdmRust 0.2.0 from commit
+`9d6a1bc` in a separate R library. Set `SDMRUST_BASELINE_LIB` to that library
+directory and use 0.2.1 in the main R library. Run
+`Rscript --vanilla scripts/benchmark-bering-pollock.R` from the repository root.
+Omit the baseline library to run the three current packages and write their results
+to `results/bering-pollock-current/`. Supply the survey RDA as an optional script
+argument for offline use. [Benchmark script](scripts/benchmark-bering-pollock.R) ·
+[Full fit timings and checks](results/bering-pollock-tuned/fits.csv) ·
+[Optimizer and evaluation profiles](results/bering-pollock-tuned/optimizer.csv) ·
+[R and package versions](results/bering-pollock-tuned/environment.txt)
 
 ## Can one Rust engine handle both models?
 
@@ -875,7 +930,7 @@ Rscript --vanilla scripts/profile-ar1.R
 Rscript --vanilla scripts/benchmark-supernodal.R
 Rscript --vanilla scripts/benchmark-supernodal-api.R
 R CMD build .
-R CMD check --no-manual sdmRust_0.2.0.tar.gz
+R CMD check --no-manual sdmRust_0.2.1.tar.gz
 quarto render report.qmd
 ```
 

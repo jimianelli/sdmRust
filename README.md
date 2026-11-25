@@ -76,8 +76,9 @@ biomass and sdmRust spatial Tweedie fits. Both figures compare ages 1â€“3 and 4â
 using tinyVAST observations from 492 locations, survey weights at age and a common
 viridis scale centered on 100 kg/ha. [View the maps and reproduction script](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-maps)
 
-The same two models were timed in sdmRust, tinyVAST and sdmTMB with six trials
-per package and age group. [Compare pollock fit times and estimates](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-speed)
+The same two models were timed in sdmRust 0.2.0 and 0.2.1, tinyVAST and sdmTMB.
+Eight trials per package and age group measure full fits, with a separate profile
+of the spatial starting values and Tweedie density calculation. [Compare pollock fit times and estimates](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-speed)
 
 * `report.qmd` and `report.html`: methods, validation, current timings and limits.
 * `browseVignettes('sdmRust')`: 26 sdmTMB companion vignettes, each with a
@@ -103,7 +104,7 @@ Rscript --vanilla scripts/benchmark-supernodal.R
 Rscript --vanilla scripts/benchmark-supernodal-api.R
 Rscript --vanilla -e 'testthat::test_local()'
 R CMD build .
-R CMD check --no-manual sdmRust_0.2.0.tar.gz
+R CMD check --no-manual sdmRust_0.2.1.tar.gz
 quarto render report.qmd
 ```
 
@@ -123,7 +124,7 @@ git clone https://github.com/sdmTMB/sdmTMB.git ../sdmtmb-upstream
 git -C ../sdmtmb-upstream checkout 13c6cd3e58479bb8e42079cd782c6f73a22adb63
 Rscript scripts/bootstrap.R
 R_LIBS="$PWD/.Rlib" R CMD build .
-R_LIBS="$PWD/.Rlib" R CMD INSTALL --library=.Rlib sdmRust_0.2.0.tar.gz
+R_LIBS="$PWD/.Rlib" R CMD INSTALL --library=.Rlib sdmRust_0.2.1.tar.gz
 ```
 
 Reuse an existing sibling checkout after verifying its commit. `bootstrap.R`

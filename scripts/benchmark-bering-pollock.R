@@ -2,6 +2,8 @@
 # Each worker times two complete, independently initialized fits in a fresh R process.
 suppressPackageStartupMessages(source("scripts/map-bering-pollock.R"))
 engines <- c("sdmRust", "tinyVAST", "sdmTMB")
+baseline <- "sdmRust-0.2.0"
+baseline_library <- Sys.getenv("SDMRUST_BASELINE_LIB")
 threads <- c("OMP_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 
 fit_model <- function(engine, d, mesh) {
@@ -59,8 +61,51 @@ measure_fit <- function(engine, fit, d) {
   list(result = result, fitted = fitted)
 }
 
+# Untimed by the public-call benchmark. Compare both starts within each installed
+# Rust build; include optimizer polishing but exclude the final reported Hessian.
+profile_rust <- function(d, mesh, fitted_par, age, engine, trial) {
+  prepared <- sdmRust::sdmrust_prepare(y ~ 1, d, sdmRust::tweedie(), mesh)
+  fitted_par <- round(fitted_par, 3)
+  raw <- sdmRust::sdmrust_objective(prepared)
+  start_time <- proc.time()[["elapsed"]]
+  for (i in seq_len(30)) raw$evaluate(fitted_par)
+  eval_ms <- (proc.time()[["elapsed"]] - start_time) * 1000 / 30
+  starts <- c("Upstream", "Survey")
+  if (trial %% 2L == 0L) starts <- rev(starts)
+  bind_rows(lapply(starts, function(initial) {
+    par <- prepared$start
+    if (initial == "Survey") {
+      kappa <- sqrt(8) / mean(apply(mesh$loc_xy, 2L, sd))
+      par[3:4] <- c(log(kappa), -log(kappa * sqrt(4 * pi)))
+    }
+    raw <- sdmRust::sdmrust_objective(prepared)
+    calls <- 0L
+    last <- NULL
+    count_call <- function(x) {
+      x <- as.double(x)
+      if (!identical(x, last)) {
+        calls <<- calls + 1L
+        last <<- x
+      }
+    }
+    obj <- list(fn = function(x) { count_call(x); raw$fn(x) },
+                gr = function(x) { count_call(x); raw$gr(x) })
+    gc()
+    start_time <- proc.time()[["elapsed"]]
+    opt <- sdmRust:::sdmrust_optimize(obj, par, prepared$lower, prepared$upper)
+    elapsed <- proc.time()[["elapsed"]] - start_time
+    score <- max(abs(raw$gr(opt$par)))
+    stopifnot(opt$convergence == 0L, score < 1e-4)
+    data.frame(age, engine, trial, initial, calls, optimizer_s = elapsed, eval_ms,
+               evaluation_point = paste(fitted_par, collapse = " "), nll = opt$objective, score)
+  }))
+}
+
 run_worker <- function(engine, age, trial, scratch) {
+  if (engine == baseline) .libPaths(c(baseline_library, .libPaths()))
+  package <- if (engine == baseline) "sdmRust" else engine
   for (pkg in engines) loadNamespace(pkg)
+  if (engine == baseline) stopifnot(packageVersion("sdmRust") == "0.2.0")
   stopifnot(all(Sys.getenv(threads) == "1"))
   input <- readRDS(file.path(scratch, "input.rds"))
   d <- transform(input$sites, y = input$sites[[age]])
@@ -71,14 +116,17 @@ run_worker <- function(engine, age, trial, scratch) {
     set.seed(20261124)
     gc()
     start <- proc.time()[["elapsed"]]
-    fits[[i]] <- fit_model(engine, d, input$mesh)
+    fits[[i]] <- fit_model(package, d, input$mesh)
     seconds[i] <- proc.time()[["elapsed"]] - start
   }
   for (i in seq_along(phases)) {
-    measured <- measure_fit(engine, fits[[i]], d)
-    measured$result <- cbind(data.frame(engine, age, trial, phase = phases[i], seconds = seconds[i]),
+    measured <- measure_fit(package, fits[[i]], d)
+    measured$result <- cbind(data.frame(engine, version = as.character(packageVersion(package)), age, trial, phase = phases[i], seconds = seconds[i]),
                              measured$result)
     results[[i]] <- measured
+  }
+  if (package == "sdmRust") {
+    attr(results, "profile") <- profile_rust(d, input$mesh, fits[[1]]$model$par, age, engine, trial)
   }
   saveRDS(results, file.path(scratch, sprintf("%s-%s-%d.rds", engine, age, trial)))
 }
@@ -92,19 +140,31 @@ run_benchmark <- function(path) {
   saveRDS(list(sites = sites, mesh = mesh), file.path(scratch, "input.rds"))
   # Every engine starts, finishes and occupies the middle position equally often.
   orders <- rbind(c(1,2,3), c(2,3,1), c(3,1,2), c(3,2,1), c(1,3,2), c(2,1,3))
-  rows <- list()
+  labels <- engines
+  if (nzchar(baseline_library)) {
+    stopifnot(dir.exists(file.path(baseline_library, "sdmRust")),
+              packageVersion("sdmRust") > "0.2.0")
+    labels <- c(engines, baseline)
+    # Twice through a four-engine crossover: equal position counts and balanced predecessors.
+    block <- rbind(c(1,2,4,3), c(2,3,1,4), c(3,4,2,1), c(4,1,3,2))
+    orders <- rbind(block, block[4:1, , drop = FALSE])
+  }
+  rows <- profiles <- list()
   for (trial in seq_len(nrow(orders))) {
     ages <- if (trial %% 2L) names(groups) else rev(names(groups))
     for (age in ages) {
       batch <- list()
-      for (engine in engines[orders[trial, ]]) {
+      for (engine in labels[orders[trial, ]]) {
         status <- system2(file.path(R.home("bin"), "Rscript"),
           c("--vanilla", "scripts/benchmark-bering-pollock.R", "--worker",
             engine, age, trial, shQuote(scratch)), env = paste0(threads, "=1"))
         if (status != 0L) stop("Failed worker: ", engine, ", ", age, ", trial ", trial)
         batch[[engine]] <- readRDS(file.path(scratch, sprintf("%s-%s-%d.rds", engine, age, trial)))
       }
-      for (engine in engines) for (i in 1:2) {
+      for (engine in intersect(c("sdmRust", baseline), labels)) {
+        profiles[[length(profiles) + 1L]] <- attr(batch[[engine]], "profile")
+      }
+      for (engine in labels) for (i in 1:2) {
         m <- batch[[engine]][[i]]
         reference <- batch$sdmRust[[i]]
         row <- m$result
@@ -115,14 +175,17 @@ run_benchmark <- function(path) {
         rows[[length(rows) + 1L]] <- row
       }
     }
-    message("Finished all three engines and both age groups for trial ", trial)
+    message("Finished all engines and both age groups for trial ", trial)
   }
   timings <- bind_rows(rows)
-  stopifnot(nrow(timings) == 72L, all(timings$seconds > 0),
-            all(count(timings, age, engine, phase)$n == 6L))
-  out <- file.path("results", "bering-pollock-speed")
+  stopifnot(nrow(timings) == length(labels) * 4L * nrow(orders), all(timings$seconds > 0),
+            all(count(timings, age, engine, phase)$n == nrow(orders)))
+  profile <- bind_rows(profiles)
+  stopifnot(all(summarise(profile, n = n_distinct(evaluation_point), .by = age)$n == 1L))
+  out <- file.path("results", if (nzchar(baseline_library)) "bering-pollock-tuned" else "bering-pollock-current")
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
   write.csv(timings, file.path(out, "fits.csv"), row.names = FALSE)
+  write.csv(profile, file.path(out, "optimizer.csv"), row.names = FALSE)
   packages <- c(engines, "TMB", "RTMB", "Matrix", "fmesher", "AKsf")
   metadata <- c(R.version.string, R.version$platform, sessionInfo()$running,
     paste("BLAS", basename(sessionInfo()$BLAS)),
@@ -135,7 +198,7 @@ run_benchmark <- function(path) {
 
 args <- commandArgs(trailingOnly = TRUE)
 if (length(args) == 5L && args[1] == "--worker") {
-  run_worker(match.arg(args[2], engines), match.arg(args[3], names(groups)),
+  run_worker(match.arg(args[2], c(engines, baseline)), match.arg(args[3], names(groups)),
              as.integer(args[4]), args[5])
 } else {
   if (length(args) > 1L) stop("Supply at most one path to the tinyVAST RDA")
