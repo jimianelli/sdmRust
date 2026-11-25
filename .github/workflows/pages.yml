@@ -9,6 +9,8 @@ on:
       - results/bering-pollock-maps/*
       - results/bering-pollock-speed/*
       - results/bering-pollock-tuned/*
+      - results/bering-pollock-ar1/*
+      - scripts/benchmark-pollock-ar1.R
       - scripts/map-bering-pollock.R
       - scripts/benchmark-bering-pollock.R
       - .github/workflows/pages.yml
@@ -34,13 +36,15 @@ jobs:
           maps=results/bering-pollock-maps
           speed=results/bering-pollock-speed
           tuned=results/bering-pollock-tuned
-          mkdir -p "$site/$tables" "$site/$maps" "$site/$speed" "$site/$tuned" "$site/scripts"
+          series=results/bering-pollock-ar1
+          mkdir -p "$site/$tables" "$site/$maps" "$site/$speed" "$site/$tuned" "$site/$series" "$site/scripts"
           cp report.html "$site/index.html"
           cp "$tables"/{timings,params,checks,public-api}.csv "$site/$tables/"
           cp "$maps"/{observed.png,fitted.png,fit-summary.csv,grid-summary.csv} "$site/$maps/"
           cp "$speed"/{fits.csv,environment.txt} "$site/$speed/"
           cp "$tuned"/{fits.csv,optimizer.csv,environment.txt} "$site/$tuned/"
-          cp scripts/{map-bering-pollock,benchmark-bering-pollock}.R "$site/scripts/"
+          cp "$series"/{fits.csv,annual.csv,environment.txt} "$site/$series/"
+          cp scripts/{map-bering-pollock,benchmark-bering-pollock,benchmark-pollock-ar1}.R "$site/scripts/"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: ${{ runner.temp }}/site

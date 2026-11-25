@@ -55,7 +55,8 @@ mesh creation and Tweedie smoother preparation reuse upstream code. R's Matrix
 package supplies fill-reducing permutations and symbolic factor envelopes once
 per prepared model. The default solver performs numeric factorizations in Rust.
 Stationary AR(1) fits can also use CHOLMOD for the Newton steps. The pollock
-benchmark below compares versions 0.2.0 and 0.2.1. The Pacific cod and other
+single-year benchmark compares versions 0.2.0 and 0.2.1. The full-series
+pollock AR(1) benchmark uses version 0.2.2. The Pacific cod and other
 benchmark sections retain the measurements from their original builds.
 
 ## Bering Sea pollock survey maps {#sec-bering-pollock-maps}
@@ -68,21 +69,28 @@ weight in kg per fish, then sums ages 1–3 and 4–15 separately. The assessmen
 use the same age-specific weights across stations, so they omit local variation
 in weight at age. [tinyVAST survey data](https://github.com/vast-lib/tinyVAST/blob/1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b/man/bering_sea_pollock_ages.Rd) · [2023 survey weights, assessment Table 16](https://github.com/noaa-afsc/EBS_pollock/blob/27ed5f740310c9fff8ac963e08d9ed4c069af6a0/safe-report/tables/021-tbl-bts-historical-weights.csv)
 
-**Reading the maps.** All four panels use GMT’s viridis palette centered on
-**1× = 100 kg/ha**. Every step on the scale doubles biomass density.
-**½× = 50 kg/ha** and **2× = 200 kg/ha** are equally far from the midpoint.
-The white contour marks 100 kg/ha wherever the surface crosses it. Values at or
-below 1/64× share the lowest color, including zero. Values at or above 64×
-share the highest color. Pale blue marks water outside survey coverage.
-AKsf supplies the Alaska coastline through its GMT export. [AKsf’s GMT guide](https://jimianelli.github.io/AKsf/articles/GMT.html)
+Each map uses **blue below the age-group reference, white at the reference, and
+red above it**. The same factor corresponds to different biomass densities in
+the two age groups.
 
-![Biomass density derived from survey catch rates and interpolated between stations. Each age group had 39 zero-catch locations.](results/bering-pollock-maps/observed.png){#fig-bering-observed fig-alt="GMT contour maps of survey-derived pollock biomass. The younger age group stays below 100 kg per hectare on the interpolated grid. For ages 4–15, white 100 kg per hectare contours appear on the western and southern shelf."}
+| Age group | ½× (blue) | 1× (white) | 2× (red) |
+|:--|--:|--:|--:|
+| 1–3 | 5 kg/ha | 10 kg/ha | 20 kg/ha |
+| 4–15 | 50 kg/ha | 100 kg/ha | 200 kg/ha |
 
-![Conditional mean biomass densities from separate sdmRust spatial Tweedie fits. Both panels use the same survey coverage and color scale as the survey-derived maps.](results/bering-pollock-maps/fitted.png){#fig-bering-fitted fig-alt="Fitted biomass contour maps. Ages 1–3 peak below half of the 100 kg per hectare reference. Ages 4–15 exceed the reference along the western shelf and near the Alaska Peninsula."}
+Each tick on the colorbar represents a doubling. The white contour follows
+the reference density. Values at or below 1/64×, including zero, share the
+darkest blue. Values at or above 64× share the darkest red. Gray water lies
+outside the mapped survey coverage. AKsf supplies the Alaska coastline.
+[AKsf’s GMT guide](https://jimianelli.github.io/AKsf/articles/GMT.html)
 
-The **fitted grid** for ages 1–3 peaked at **27.8 kg/ha**. For ages 4–15, fitted
+![Biomass density derived from survey catch rates and interpolated between stations. Each age group had 39 zero-catch locations.](results/bering-pollock-maps/observed.png){#fig-bering-observed fig-alt="Survey biomass density in 2023. Blue and red indicate values below and above 10 kg/ha for ages 1–3 and 100 kg/ha for ages 4–15. The white contour marks each reference."}
+
+![Conditional mean biomass densities from separate 2023 sdmRust spatial Tweedie fits. Each age group uses the same reference and coverage as its survey panel.](results/bering-pollock-maps/fitted.png){#fig-bering-fitted fig-alt="Fitted biomass density in 2023. Younger pollock peak near 28 kg/ha against a white midpoint of 10 kg/ha. Older pollock exceed their 100 kg/ha midpoint on the western shelf and near the Alaska Peninsula."}
+
+The **fitted grid** for ages 1–3 peaked at **27.8 kg/ha** (2.78× its reference). For ages 4–15, fitted
 biomass exceeded 100 kg/ha along the western shelf and near the Alaska Peninsula,
-with a grid maximum of **940 kg/ha**. The survey-derived grids peaked at 76.7
+with a grid maximum of **940 kg/ha** (9.40× its reference). The survey-derived grids peaked at 76.7
 and 1,595 kg/ha, respectively. These are local densities within the 2023 survey
 footprint. Estimating shelf-wide biomass would require a defined survey domain
 and area weighting.
@@ -99,7 +107,7 @@ built with a 70 km cutoff in Alaska Albers coordinates (EPSG:3338). The mapping
 script interpolates the fitted field within each mesh triangle on the log scale,
 then exponentiates to recover kg per hectare. This calculation reproduced
 `predict(fit)` at all 492 survey locations for both models. Both optimizers
-returned code 0. Maximum absolute gradients were 1.4 × 10⁻¹⁰ and 1.8 × 10⁻¹²,
+returned code 0. Maximum absolute gradients were 1.1 × 10⁻⁷ and 2.9 × 10⁻⁷,
 respectively, and both Hessians were positive definite.
 
 Download the [survey contour map](results/bering-pollock-maps/observed.png),
@@ -255,6 +263,124 @@ argument for offline use. [Benchmark script](scripts/benchmark-bering-pollock.R)
 [Full fit timings and checks](results/bering-pollock-tuned/fits.csv) ·
 [Optimizer and evaluation profiles](results/bering-pollock-tuned/optimizer.csv) ·
 [R and package versions](results/bering-pollock-tuned/environment.txt)
+
+## How fast are the full pollock AR(1) fits? {#sec-pollock-ar1}
+
+The tinyVAST archive contains **16,503 station-years from 41 surveys between
+1982 and 2023**. The gap in 2020 remains one of the 42 annual fields. Each model
+uses all 16,503 observations, including 2,829 zero catches for ages 1–3 and
+1,988 for ages 4–15. I converted
+fish/ha to kg/ha using each year's survey mean weight at age before summing ages
+1–3 or 4–15. The published values for the three footnoted historical weight cells
+are retained. The 2023 responses reproduce those in the maps. The annual fields
+share one 147-vertex mesh built from all survey locations with a 70 km cutoff
+in Alaska Albers coordinates. The mesh has 6,174 field coefficients across the
+42 years. [Survey data](https://github.com/vast-lib/tinyVAST/blob/1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b/man/bering_sea_pollock_ages.Rd) · [Annual survey weights](https://github.com/noaa-afsc/EBS_pollock/blob/27ed5f740310c9fff8ac963e08d9ed4c069af6a0/safe-report/tables/021-tbl-bts-historical-weights.csv)
+
+```{r}
+#| label: pollock-ar1-data
+#| include: false
+series <- read.csv("results/bering-pollock-ar1/fits.csv")
+annual <- read.csv("results/bering-pollock-ar1/annual.csv")
+stopifnot(nrow(series) == 22L, all(series$convergence == 0, series$min_eigen > 0,
+          series$max_gradient < 1e-4), all(annual$Year != 2020))
+series <- series |>
+  mutate(age = factor(age, c("younger","older"), c("1–3","4–15")),
+    engine = factor(engine, c("sdmRust","sdmTMB","tinyVAST-stationary","tinyVAST","sdmRust-0.2.1"),
+      c("sdmRust 0.2.2","sdmTMB","tinyVAST, stationary","tinyVAST, usual","sdmRust 0.2.1")))
+timed <- series |> summarise(n = n(), median = median(seconds), lo = min(seconds), hi = max(seconds),
+                             .by = c(age,engine)) |> arrange(age,engine)
+stationary <- series |> filter(engine != "tinyVAST, usual")
+fmt <- function(x) formatC(x, digits = 1, format = "e")
+sec <- function(e) paste(formatC(filter(timed, engine == e)$median, format = "f", digits = 1), collapse = " and ")
+```
+
+For ages **1–3** and **4–15**, respectively, sdmRust 0.2.2 took **`r sec("sdmRust 0.2.2")`
+seconds**. The same stationary model took **`r sec("tinyVAST, stationary")` seconds**
+with tinyVAST and **`r sec("sdmTMB")` seconds** with sdmTMB. Version 0.2.2
+starts both AR(1) fits at the survey-based range of 250 km and a field SD of one.
+Version 0.2.1 started the range at 2.83 km.
+It also passes the sparse matrices directly to the registered native routine.
+The Tweedie likelihood already shares its series terms across observations.
+Both Rust builds used their default Rust Newton solver. In the single reference
+run, version 0.2.1 took `r sec("sdmRust 0.2.1")` seconds for the two age groups.
+The changes shortened the younger-group fit and lengthened the older-group fit
+on this survey and mesh.
+
+```{r}
+#| label: tbl-series-time
+#| echo: false
+#| tbl-cap: "Elapsed seconds for a complete fit, by pollock age group. The three stationary implementations have three fresh-process runs per age group. The usual tinyVAST model and previous Rust build each have one reference run per age group."
+timed |> mutate(span = if_else(n > 1, sprintf("%.1f–%.1f",lo,hi), "—")) |>
+  select(age, engine, n, median, span) |> gt() |>
+  cols_label(age = "Ages", engine = "Implementation", n = "Full fits",
+             median = "Time (s)", span = "Min–max (s)") |> fmt_number(median, decimals = 1)
+```
+
+Each fit estimates an intercept, a spatial range, a field standard deviation,
+lag-one correlation (ρ), and Tweedie dispersion and power. The intercept is on
+the log-density scale. Field SD measures long-run variation in log density.
+Innovation SD measures the annual variation left after accounting for the previous
+year's field. The models have a log link and a single evolving isotropic Matérn field.
+
+```{r}
+#| label: tbl-series-estimates
+#| echo: false
+#| tbl-cap: "Parameter estimates from the first full fit, including the delta-method standard error for the AR(1) correlation. SDs use a common long-run and annual-innovation scale. NLL is the negative Laplace marginal log likelihood."
+series |> filter(trial == 1) |> arrange(age,engine) |>
+  mutate(correlation = sprintf("%.4f (%.4f)",rho,rho_se)) |>
+  select(age, engine, intercept, range_km, field_sd, innovation, correlation, dispersion, power, nll) |>
+  gt() |> cols_label(age = "Ages", engine = "Implementation", intercept = "Intercept",
+    range_km = "Range (km)", field_sd = "Field SD", innovation = "Innovation SD",
+    correlation = "ρ (SE)", dispersion = "Dispersion", power = "Power", nll = "NLL") |>
+  fmt_number(columns = c(intercept,range_km,field_sd,innovation,dispersion,power,nll), decimals = 3)
+```
+
+### Why the first year matters
+
+sdmRust and sdmTMB give the first field its long-run SD. The usual single-lag
+tinyVAST specification gives the first field the annual innovation SD. For the
+matched fit, the benchmark uses tinyVAST’s exported model builder and compiled
+TMB likelihood, setting the first SD to the innovation SD divided by
+$\sqrt{1-\rho^2}$. The other 41 years use the innovation SD. The script propagates
+that constraint through the gradient and estimates six free parameters. The
+“tinyVAST, usual” row is a separate call to the public fitting function with one
+post-optimization Newton step. Its NLL and estimates describe a different
+first-year assumption. With the usual first year, tinyVAST estimates ρ = 0.5558
+for ages 1–3 and 0.7354 for ages 4–15. With a stationary first year the estimates
+are 0.5713 and 0.7434, respectively. [tinyVAST model specification](https://vast-lib.github.io/tinyVAST/articles/model-description.html)
+
+Across the stationary fits, the largest absolute differences from sdmTMB were
+`r fmt(max(stationary$abs_nll_difference))` in NLL and
+`r fmt(max(stationary$max_abs_link_difference))` in fitted log density over
+all station-years. All `r nrow(series)` fits passed the optimizer and
+positive-definite Hessian checks. The largest absolute gradient was
+`r fmt(max(series$max_gradient))`. The downloadable annual values are
+arithmetic means at sampled stations in each year. Changes in survey coverage
+can affect these means.
+
+All fits ran serially on one Apple M4 Max with numerical thread limits set
+to one. Timing starts with package-specific setup and ends after optimization
+and fixed-parameter uncertainty calculations. The ordinary package calls
+include their usual post-fit work. The stationary tinyVAST adapter calculates
+the constrained six-parameter Hessian. Input conversion, shared mesh
+construction, package loading, station predictions and cross-package checks
+are outside the timer. No fit starts from another package’s estimates. The default older-group sdmTMB pilot
+had a maximum gradient of 0.0065. The timed older-group calls use a tighter
+optimizer tolerance and two Newton updates to meet the common gradient criterion.
+
+The 0.2.2 release build passed all nine Rust tests and 49 R expectations.
+`R CMD check --no-manual` rebuilt the vignettes and reported one compiled-code
+warning with the matching LLVM symbol reader. The linked Rust runtime contains
+process-termination symbols (`abort`, `exit` and `_exit`).
+
+Run `Rscript --vanilla scripts/benchmark-pollock-ar1.R` from the repository
+root. For the 0.2.1 comparison, set `SDMRUST_BASELINE_LIB` to a separate library
+containing that version. The script accepts local paths to the pinned survey RDA
+and annual weight CSV, in that order. [Benchmark script](scripts/benchmark-pollock-ar1.R) ·
+[Full fit times, estimates and checks](results/bering-pollock-ar1/fits.csv) ·
+[Annual station means](results/bering-pollock-ar1/annual.csv) ·
+[Versions and mesh identifier](results/bering-pollock-ar1/environment.txt)
 
 ## Can one Rust engine handle both models?
 
@@ -930,7 +1056,7 @@ Rscript --vanilla scripts/profile-ar1.R
 Rscript --vanilla scripts/benchmark-supernodal.R
 Rscript --vanilla scripts/benchmark-supernodal-api.R
 R CMD build .
-R CMD check --no-manual sdmRust_0.2.1.tar.gz
+R CMD check --no-manual sdmRust_0.2.2.tar.gz
 quarto render report.qmd
 ```
 

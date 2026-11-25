@@ -74,11 +74,13 @@ and estimates for both Newton solvers and sdmTMB. [Read the larger-mesh comparis
 The 2023 Bering Sea pollock example uses AKsf and GMT to contour survey-derived
 biomass and sdmRust spatial Tweedie fits. Both figures compare ages 1–3 and 4–15
 using tinyVAST observations from 492 locations, survey weights at age and a common
-viridis scale centered on 100 kg/ha. [View the maps and reproduction script](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-maps)
+blue–white–red factor scale centered on 10 kg/ha for ages 1–3 and 100 kg/ha for ages 4–15. [View the maps and reproduction script](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-maps)
 
 The same two models were timed in sdmRust 0.2.0 and 0.2.1, tinyVAST and sdmTMB.
 Eight trials per package and age group measure full fits, with a separate profile
 of the spatial starting values and Tweedie density calculation. [Compare pollock fit times and estimates](https://jimianelli.github.io/sdmRust/#sec-bering-pollock-speed)
+
+The full tinyVAST pollock survey series covers 16,503 station-years from 1982 through 2023. The AR(1) comparison fits both age groups and retains 2020 as a latent year. [Compare full-series timings, estimates and first-year assumptions](https://jimianelli.github.io/sdmRust/#sec-pollock-ar1)
 
 * `report.qmd` and `report.html`: methods, validation, current timings and limits.
 * `browseVignettes('sdmRust')`: 26 sdmTMB companion vignettes, each with a
@@ -104,7 +106,7 @@ Rscript --vanilla scripts/benchmark-supernodal.R
 Rscript --vanilla scripts/benchmark-supernodal-api.R
 Rscript --vanilla -e 'testthat::test_local()'
 R CMD build .
-R CMD check --no-manual sdmRust_0.2.1.tar.gz
+R CMD check --no-manual sdmRust_0.2.2.tar.gz
 quarto render report.qmd
 ```
 
@@ -124,7 +126,7 @@ git clone https://github.com/sdmTMB/sdmTMB.git ../sdmtmb-upstream
 git -C ../sdmtmb-upstream checkout 13c6cd3e58479bb8e42079cd782c6f73a22adb63
 Rscript scripts/bootstrap.R
 R_LIBS="$PWD/.Rlib" R CMD build .
-R_LIBS="$PWD/.Rlib" R CMD INSTALL --library=.Rlib sdmRust_0.2.1.tar.gz
+R_LIBS="$PWD/.Rlib" R CMD INSTALL --library=.Rlib sdmRust_0.2.2.tar.gz
 ```
 
 Reuse an existing sibling checkout after verifying its commit. `bootstrap.R`
