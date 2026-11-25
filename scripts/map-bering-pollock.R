@@ -2,7 +2,7 @@
 library(dplyr)
 library(sf)
 
-pollock_sites <- function(source_file = NULL) {
+pollock_age_rows <- function(source_file = NULL) {
   revision <- "1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b"
   filename <- "bering_sea_pollock_ages.rda"
   if (is.null(source_file)) {
@@ -15,7 +15,11 @@ pollock_sites <- function(source_file = NULL) {
               "f0519069140d7e112e190190f9a6897fd495b347479b47a50acdea860647d770")
   input <- new.env(parent = emptyenv())
   load(source_file, envir = input)
-  survey <- filter(input$bering_sea_pollock_ages, Year == 2023L)
+  input$bering_sea_pollock_ages
+}
+
+pollock_sites <- function(source_file = NULL) {
+  survey <- filter(pollock_age_rows(source_file), Year == 2023L)
   stopifnot(nrow(survey) > 0L, all(is.finite(as.matrix(survey))),
             all(survey$Abundance_per_hectare >= 0), all(survey$Age %in% 1:15),
             !anyDuplicated(survey[c("Lon", "Lat", "Age")]),
@@ -30,6 +34,10 @@ pollock_sites <- function(source_file = NULL) {
     summarise(younger = sum(kg_ha[Age <= 3L]),
               older = sum(kg_ha[Age >= 4L]), .by = c(Lon, Lat)) |>
     arrange(Lat, Lon)
+  pollock_xy(sites)
+}
+
+pollock_xy <- function(sites) {
   crs <- AKsf::proj_aksf()
   xy <- sites |> st_as_sf(coords = c("Lon", "Lat"), crs = 4326) |>
     st_transform(crs) |> st_coordinates()
@@ -143,14 +151,17 @@ draw_maps <- function(sites, mesh, fits, out) {
 
   # Equal distances on the colorbar represent doublings. The display limits are
   # reciprocal factors of the reference. Model fits and summaries keep raw kg/ha.
-  reference <- 100
+  references <- c(younger = 10, older = 100)
   limits <- c(-6, 6)
-  stopifnot(identical(log2(c(50, 100, 200) / reference), c(-1, 0, 1)))
-  gmt("makecpt", "-Cmatplotlib/viridis", "-T-6/6/0.25", "-Z", "-D", stdout = "pollock.cpt")
+  # RGB interpolation gives both panels an exact white at log2(factor) = 0.
+  knots <- c(-6, -3, -1, 0, 1, 3, 6)
+  colors <- c("5/48/97", "33/102/172", "146/197/222", "255/255/255",
+              "244/165/130", "178/24/43", "103/0/31")
+  writeLines(c(paste(head(knots,-1), head(colors,-1), tail(knots,-1), tail(colors,-1)),
+               "B 5/48/97", "F 103/0/31", "N 205/206/206"), "pollock.cpt")
   ticks <- -6:6
   tick_labels <- ifelse(ticks < 0, paste0("1/", 2^abs(ticks)), as.character(2^ticks))
   writeLines(paste(ticks, "a", tick_labels), "factor-ticks.txt")
-  writeLines(paste(reference * 2^ticks, "C"), "levels.txt")
   writeLines("-159.0 62.0 Alaska", "labels.txt")
   titles <- c(observed = "2023 Bering Sea pollock | Survey-derived biomass",
               fitted = "2023 Bering Sea pollock | Fitted biomass")
@@ -167,6 +178,8 @@ draw_maps <- function(sites, mesh, fits, out) {
         "-M0.32c", "-Scb+t", "-Srl", paste0("-T", titles[[surface]]))
     for (i in seq_along(groups)) {
       group <- names(groups)[i]
+      reference <- references[[group]]
+      writeLines(paste(reference * 2^ticks, "C"), "levels.txt")
       grid <- paste0(surface, "-", group, ".nc")
       gmt("grd2xyz", grid, "-s", stdout = "check.xyz")
       values <- read.table("check.xyz", col.names = c("Lon", "Lat", "rate"))
@@ -174,15 +187,16 @@ draw_maps <- function(sites, mesh, fits, out) {
                 all(is.finite(values$rate) & values$rate >= 0))
       rows[[length(rows) + 1L]] <- tibble(surface, age_group = groups[[group]],
         nodes = nrow(values), min_kg_ha = min(values$rate), max_kg_ha = max(values$rate),
-        nodes_at_or_above_100 = sum(values$rate >= reference))
+        nodes_at_or_above_100 = sum(values$rate >= 100), reference_kg_ha = reference,
+        nodes_at_or_above_reference = sum(values$rate >= reference))
       display <- transmute(values, Lon, Lat, z = pmin(limits[2], log2(
         pmax(rate / reference, 2^limits[1]))))
       write_xyz(display, "display.xyz")
       gmt("xyz2grd", "display.xyz", region, spacing, "-fg", "-Gdisplay.nc")
       gmt("subplot", "set", paste0("0,", i - 1))
       gmt("basemap", region, projection, "-Bxa5f1g5", "-Bya2f1g2",
-          paste0(c("-BWSne", "-BwSne")[i], "+g242/247/249+t",
-                 c("Ages 1-3", "Ages 4-15")[i]))
+          paste0(c("-BWSne", "-BwSne")[i], "+g205/206/206+t",
+                 c("Ages 1-3", "Ages 4-15")[i], "  (1 = ", reference, " kg/ha)"))
       gmt("grdimage", "display.nc", "-Cpollock.cpt", "-Q", "-nl", "-E240")
       gmt("grdcontour", grid, "-Clevels.txt", "-W0.22p,gray28@40")
       if (min(values$rate) < reference && max(values$rate) > reference) {
@@ -195,7 +209,7 @@ draw_maps <- function(sites, mesh, fits, out) {
     }
     gmt("subplot", "end")
     gmt("colorbar", "-Cpollock.cpt", "-DJBC+w17c/0.34c+h+o0c/0.75c+e",
-        "-Bpxcfactor-ticks.txt+lBiomass relative to 100 kg/ha  (1/2 = 50, 1 = 100, 2 = 200 kg/ha)")
+        "-Bpxcfactor-ticks.txt+lBiomass as a multiple of the age-group reference")
     gmt("end")
     stopifnot(file.copy(paste0(surface, ".png"), out, overwrite = TRUE))
   }
