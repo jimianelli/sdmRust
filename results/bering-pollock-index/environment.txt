@@ -1,0 +1,15 @@
+R version 4.6.1 (2026-06-24)
+aarch64-apple-darwin23
+macOS Golden Gate 27.2.1
+Numerical thread limits OMP_NUM_THREADS, VECLIB_MAXIMUM_THREADS, OPENBLAS_NUM_THREADS, MKL_NUM_THREADS = 1
+sdmRust 0.2.3
+tinyVAST 1.6.4
+sdmTMB 1.2.0.9026
+TMB 1.9.25
+RTMB 1.9
+Matrix 1.7.5
+fmesher 0.8.0
+sf 1.1.1
+Mesh SHA256 6d1be513de41eeacb528b4e07ca1de1692445e4f69c19368324259cd6cbffe58
+Grid 1246 clipped 25 km cells, EPSG:3338
+Area (km2) 693187.33659098

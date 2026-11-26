@@ -23,8 +23,10 @@ static const R_CMethodDef methods[] = {
   {NULL, NULL, 0, NULL}
 };
 extern SEXP sdm_super_prepare(SEXP);
+extern SEXP sdm_index_report(SEXP);
 extern SEXP sdm_ar1_eval(SEXP,SEXP);
 static const R_CallMethodDef call_methods[] = {
+  {"sdm_index_report", (DL_FUNC) &sdm_index_report, 1},
   {"sdm_super_prepare", (DL_FUNC) &sdm_super_prepare, 1},
   {"sdm_ar1_eval", (DL_FUNC) &sdm_ar1_eval, 2},
   {NULL,NULL,0}

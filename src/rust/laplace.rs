@@ -525,24 +525,14 @@ pub unsafe extern "C" fn sdm_ar1_step(
         step.map(|solve| NewtonStep { context, solve }),
     );
 }
-unsafe fn run<F: Observation>(
+fn unpack<'a, F: Observation>(
     ar1: bool,
-    dims: *const i32,
-    idx: *const i32,
-    nums: *const f64,
-    theta: *const f64,
-    out: *mut f64,
-    status: *mut i32,
-    initial: Option<&[f64]>,
-    prior: Option<&SpatialPrior>,
-    reverse: bool,
-    timing: Option<*mut f64>,
-    solver: Option<NewtonStep>,
-) {
-    *status = 1;
-    let dm = std::slice::from_raw_parts(dims, 9);
-    if dm.iter().any(|&v| v < 0) {
-        return;
+    dm: &[i32],
+    ix: &'a [i32],
+    z: &'a [f64],
+) -> Option<Data<'a>> {
+    if dm.len() != 9 || dm.iter().any(|&v| v < 0) {
+        return None;
     }
     let (n, m, p, ns, nz, nb, nh, ni, nd) = (
         dm[0] as usize,
@@ -561,14 +551,15 @@ unsafe fn run<F: Observation>(
         || m == 0
         || p == 0
         || k > 16
+        || ix.len() != ni
+        || z.len() != nd
         || ni != plen + n + 1 + nb + 2 * nh + nz
         || nd != 3 * nz + nb + nh + n * p + n
     {
-        return;
+        return None;
     }
-    let ix = std::slice::from_raw_parts(idx, ni);
     let Some(pat) = Pattern::parse(&ix[..plen], m, nz) else {
-        return;
+        return None;
     };
     let bp = &ix[plen..plen + n + 1];
     let bi = &ix[plen + n + 1..plen + n + 1 + nb];
@@ -588,12 +579,10 @@ unsafe fn run<F: Observation>(
             .iter()
             .any(|&i| i < if ar1 { -3 } else { -1 } || i >= ns as i32)
     {
-        return;
+        return None;
     }
-    let z = std::slice::from_raw_parts(nums, nd);
-    let t = std::slice::from_raw_parts(theta, k);
-    if !z.iter().chain(t).all(|v| v.is_finite()) || z[nd - n..].iter().any(|&y| !F::valid(y)) {
-        return;
+    if !z.iter().all(|v| v.is_finite()) || z[nd - n..].iter().any(|&y| !F::valid(y)) {
+        return None;
     }
     let mut a = 3 * nz;
     let bv = &z[a..a + nb];
@@ -602,7 +591,7 @@ unsafe fn run<F: Observation>(
     a += nh;
     let x = &z[a..a + n * p];
     a += n * p;
-    let d = Data {
+    Some(Data {
         n,
         m,
         p,
@@ -620,7 +609,37 @@ unsafe fn run<F: Observation>(
         hv,
         x,
         y: &z[a..],
+    })
+}
+
+unsafe fn run<F: Observation>(
+    ar1: bool,
+    dims: *const i32,
+    idx: *const i32,
+    nums: *const f64,
+    theta: *const f64,
+    out: *mut f64,
+    status: *mut i32,
+    initial: Option<&[f64]>,
+    prior: Option<&SpatialPrior>,
+    reverse: bool,
+    timing: Option<*mut f64>,
+    solver: Option<NewtonStep>,
+) {
+    *status = 1;
+    let dm = std::slice::from_raw_parts(dims, 9);
+    if dm.iter().any(|&v| v < 0) {
+        return;
+    }
+    let ix = std::slice::from_raw_parts(idx, dm[7] as usize);
+    let z = std::slice::from_raw_parts(nums, dm[8] as usize);
+    let Some(d) = unpack::<F>(ar1, dm, ix, z) else {
+        return;
     };
+    let t = std::slice::from_raw_parts(theta, d.p + F::EXTRA + usize::from(ar1) + d.ns);
+    if !t.iter().all(|v| v.is_finite()) {
+        return;
+    }
     let mut profile = [0.; 9];
     if let Some(v) = d.evaluate::<F>(t, initial, prior, reverse, solver, &mut profile) {
         if let Some(ptr) = timing {
@@ -676,3 +695,6 @@ mod tests {
         assert!((h.d[0] - third).abs() < 1e-12);
     }
 }
+
+#[path = "index.rs"]
+mod index;

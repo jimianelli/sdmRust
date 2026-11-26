@@ -13,29 +13,20 @@ vignette: >
 
 ## sdmTMB and sdmRust comparison
 
-| Aspect | sdmTMB | sdmRust 0.2.0 |
+| Aspect | sdmTMB | sdmRust 0.2.3 |
 |:--|:--|:--|
-| This topic | Upstream implementation and examples below | Pending: this topic has no validated Rust implementation |
-| Numerical backend | RTMB/TMB sparse automatic differentiation | Rust sparse numeric Cholesky, likelihood and Laplace derivatives |
-| Formula and mesh preparation | Native upstream preparation | Reused upstream conventions; Tweedie smoother preparation currently depends on sdmTMB |
-| Validated distributions | Broad family support | Bernoulli/logit without fields; Gaussian/identity and Tweedie/log spatial models |
-| Uncertainty and derived indices | Upstream methods | Fixed-effect Hessian checks; predictive uncertainty and index methods pending |
+| Annual biomass | `get_index(fit, newdata, area)` | `sdmrust_index(fit, newdata, area)` for an intercept-only stationary Tweedie AR(1) model |
+| SE on the response scale | `se_natural` | `se`. Both propagate fixed-parameter and field uncertainty and their covariance |
+| Epsilon bias correction | `bias_correct = TRUE` | Same option. The returned `plugin` column retains the uncorrected estimate |
+| Time and area | Fitted time column and cell-area weights | Same grid columns, coordinate units and weights. Year gaps can be integrated if included in the fitted sequence |
 
-The measured table compares the **validated Tweedie spatial-smoother examples**.
-For a pending topic it is a common benchmark, not a performance claim for that topic.
-Times are local measurements; optimization excludes preparation and uncertainty.
+In the pollock trial the models fit ages 1–3 and 4–15 separately. Both packages integrate density across the same 1,246 cells in each of 42 years. For a grid with density in kg/ha, the following weights convert the annual sum to million metric tonnes.
 
-```{r comparison, echo=FALSE, message=FALSE}
-bench <- sdmRust::benchmark_comparison()
-bench <- bench[bench$phase == 'objective + gradient' &
-                 bench$case %in% c('help-tweedie', 'readme-tweedie'), ]
-a <- bench[bench$engine == 'sdmTMB', c('case', 'seconds')]
-b <- bench[bench$engine == 'Rust sparse', c('case', 'seconds')]
-names(a)[2] <- 'sdmTMB_ms'; names(b)[2] <- 'sdmRust_ms'
-tab <- merge(a, b, by='case')
-tab$sdmTMB_ms <- 1000*tab$sdmTMB_ms; tab$sdmRust_ms <- 1000*tab$sdmRust_ms
-gt::fmt_number(gt::gt(tab), columns=c('sdmTMB_ms','sdmRust_ms'), decimals=3)
+```r
+sdmrust_index(fit, grid, area = grid$area_km2 * 1e-7, bias_correct = TRUE)
 ```
+
+The experimental results include the corrected and plug-in estimates, the generalized delta SE of the plug-in estimate, and separate elapsed times for fitting and reporting. [Pollock estimates and speed comparison](https://jimianelli.github.io/sdmRust/#sec-pollock-index)
 
 ## Upstream sdmTMB reference material
 

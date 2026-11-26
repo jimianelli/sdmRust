@@ -6,6 +6,7 @@ reference:
   - sdmRust
   - make_mesh
   - tweedie
+  - sdmrust_index
   - predict.sdmRust
   - coef.sdmRust
   - print.sdmRust

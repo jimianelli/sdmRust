@@ -1,6 +1,6 @@
 Package: sdmRust
 Title: Sparse Spatial Models with a Rust Numerical Backend
-Version: 0.2.2
+Version: 0.2.3
 Authors@R: person("Jim", "Ianelli", role = c("aut", "cre"), email = "jim.ianelli@gmail.com")
 Description: Fits Bernoulli regressions, Gaussian spatial models, and
     Tweedie spatial models with an optional penalized depth smoother. Also
@@ -14,7 +14,7 @@ License: GPL-3
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
 LinkingTo: Matrix (>= 1.6-2)
-Imports: Matrix (>= 1.6-2), methods, stats, tools, utils, sdmTMB (>= 1.2.0.9026)
+Imports: fmesher, Matrix (>= 1.6-2), methods, stats, tools, utils, sdmTMB (>= 1.2.0.9026)
 Suggests: dplyr, gt, knitr, rmarkdown, testthat (>= 3.0.0), tidyr, RTMB
 VignetteBuilder: knitr
 SystemRequirements: Cargo and Rust (>= 1.82), C compiler, GNU make

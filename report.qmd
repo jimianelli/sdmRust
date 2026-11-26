@@ -44,8 +44,8 @@ Bernoulli regression and Gaussian spatial models remain supported.
 This is a partial implementation of sdmTMB. It now includes a bounded Tweedie
 AR(1) prototype (below). Other spatiotemporal structures, delta models, priors,
 anisotropy, barriers, predictive uncertainty, new-location spatial
-prediction, cross-validation helpers and derived abundance indices remain
-pending. Reference documentation for those topics is labelled accordingly.
+prediction and cross-validation helpers remain
+pending. Intercept-only stationary Tweedie AR(1) fits support annual area-weighted indices, generalized delta SEs and epsilon bias correction. [Pollock trial](#sec-pollock-index)
 
 The reference package is sdmTMB 1.2.0.9026 at commit
 [`13c6cd3e58479bb8e42079cd782c6f73a22adb63`](https://github.com/sdmTMB/sdmTMB/tree/13c6cd3e58479bb8e42079cd782c6f73a22adb63).
@@ -56,7 +56,7 @@ package supplies fill-reducing permutations and symbolic factor envelopes once
 per prepared model. The default solver performs numeric factorizations in Rust.
 Stationary AR(1) fits can also use CHOLMOD for the Newton steps. The pollock
 single-year benchmark compares versions 0.2.0 and 0.2.1. The full-series
-pollock AR(1) benchmark uses version 0.2.2. The Pacific cod and other
+pollock AR(1) fitting benchmark uses version 0.2.2 and the annual index trial uses 0.2.3. The Pacific cod and other
 benchmark sections retain the measurements from their original builds.
 
 ## Bering Sea pollock survey maps {#sec-bering-pollock-maps}
@@ -381,6 +381,88 @@ and annual weight CSV, in that order. [Benchmark script](scripts/benchmark-pollo
 [Full fit times, estimates and checks](results/bering-pollock-ar1/fits.csv) ·
 [Annual station means](results/bering-pollock-ar1/annual.csv) ·
 [Versions and mesh identifier](results/bering-pollock-ar1/environment.txt)
+
+## Annual pollock biomass, standard errors and computation time {#sec-pollock-index}
+
+How long does it take to turn a fitted AR(1) field into 42 annual biomass indices with standard errors? I refitted both age groups with the three stationary models above and integrated density over the same eastern and northern Bering Sea survey polygon each year. The 25 km Alaska Albers grid has 1,246 cells after clipping at the boundary. It covers 693,187 km². Each cell contributes its predicted kg/ha times its actual area in hectares. Dividing by one billion gives **million metric tonnes (Mt)**. A point inside each clipped cell represents its density. These are model-based survey-domain indices. Predictions in sparsely sampled areas and in 2020 depend on the fitted field. [tinyVAST survey domain](https://github.com/vast-lib/tinyVAST/blob/1226c3d8fc42d40b4ef93525f455e9ce1e1f6d7b/man/bering_sea.Rd)
+
+```{r}
+#| label: pollock-index-data
+#| include: false
+ix <- read.csv("results/bering-pollock-index/annual.csv")
+it <- read.csv("results/bering-pollock-index/timings.csv")
+ref_ix <- ix |> filter(engine == "sdmTMB") |> select(age, Year, plugin_Mt, epsilon_Mt, se_Mt)
+compare_ix <- left_join(ix, ref_ix, by = c("age","Year"), suffix = c("", "_ref"))
+ix_error <- max(abs(unlist(compare_ix[c("plugin_Mt","epsilon_Mt","se_Mt")], use.names=FALSE) /
+                    unlist(compare_ix[c("plugin_Mt_ref","epsilon_Mt_ref","se_Mt_ref")], use.names=FALSE) - 1))
+stopifnot(nrow(ix) == 252L, nrow(it) == 36L, ix_error < 1e-4,
+          all(it$min_eigen > 0 & it$max_gradient < 1e-4))
+age_label <- function(x) factor(x, c("younger","older"), c("1–3", "4–15"))
+ix_times <- it |> group_by(age, engine, correct) |>
+  summarise(fit = first(fit_seconds), index = median(index_seconds), .groups = "drop") |>
+  tidyr::pivot_wider(names_from = correct, values_from = index, names_prefix = "index_") |>
+  mutate(total = fit + index_TRUE, ages = age_label(age)) |> arrange(ages, engine)
+```
+
+### Speed including uncertainty
+
+Each cell in the two index-time columns is the median of three calls on the same fit. Both columns include the grid projection and the generalized delta SE. The epsilon column also includes the bias correction. Each fit time is one fresh fit including the fixed-parameter Hessian. The final column adds the fit time to the median corrected-index time. Package loading, survey preparation, creation of the common grid, and cross-package checks are outside the timers. Workers ran serially with numerical thread limits set to one on the same M4 Max. The earlier [full-fit benchmark](#sec-pollock-ar1) gives three-run medians for fitting alone.
+
+```{r}
+#| label: tbl-index-speed
+#| echo: false
+#| tbl-cap: "Elapsed seconds to fit and report the full 1982–2023 pollock series. Each index call returns all 42 annual estimates and their SEs."
+ix_times |> select(ages, engine, fit, index_FALSE, index_TRUE, total) |> gt() |>
+  cols_label(ages = "Ages", engine = "Implementation", fit = "Full fit",
+    index_FALSE = "Index + SE", index_TRUE = "Epsilon index + SE", total = "Fit + epsilon index + SE") |>
+  fmt_number(columns = c(fit, index_FALSE, index_TRUE, total), decimals = 2)
+```
+
+After fitting, sdmRust took **`r sprintf("%.2f", ix_times$index_TRUE[ix_times$age == "younger" & ix_times$engine == "sdmRust"])` s** for ages 1–3 and **`r sprintf("%.2f", ix_times$index_TRUE[ix_times$age == "older" & ix_times$engine == "sdmRust"])` s** for ages 4–15 to return all corrected indices and SEs. Most of the elapsed time for all three implementations went into fitting. sdmTMB's public call also constructs log-scale summaries and confidence limits.
+
+The Rust routine factors the conditional field Hessian once per call. It reuses that factor for the annual SEs and, when requested, computes the inverse entries needed for the epsilon derivative. sdmTMB uses its public `get_index()` method and reports the response-scale `se_natural`. The tinyVAST benchmark uses the package's compiled annual `Metric` and epsilon perturbation. Its benchmark adapter propagates the six-parameter stationary first-year constraint through the generalized delta calculation. These timings measure those particular implementations. [sdmTMB index method](https://sdmtmb.github.io/sdmTMB/reference/get_index.html) · [tinyVAST integration method](https://vast-lib.github.io/tinyVAST/reference/integrate_output.html)
+
+### Size of the correction
+
+The **plug-in** index sums the fitted cell densities. The **generalized delta SE** includes uncertainty in the spatial field, the fitted parameters, and their covariance. It conditions on the chosen survey domain, mesh and weights at age. The **epsilon-corrected** point estimate accounts for how uncertainty and asymmetry in the fitted field affect the nonlinear transformation from log density to biomass. It is the derivative of the Laplace marginal negative log likelihood after adding a small multiple of each annual total to the joint negative log likelihood. The SE in the table belongs to the plug-in index in both timing columns. A separate SE for the corrected estimator would require additional derivatives. [Thorson and Kristensen (2016)](https://doi.org/10.1016/j.fishres.2015.11.016)
+
+```{r}
+#| label: tbl-index-estimates
+#| echo: false
+#| tbl-cap: "Annual biomass in million metric tonnes (Mt) from sdmRust. The 2020 values are predictions in a year without a survey. The percentage change uses the plug-in estimate as the denominator."
+ix |> filter(engine == "sdmRust", Year %in% c(1982, 2020, 2023)) |>
+  mutate(ages = age_label(age)) |> arrange(ages, Year) |>
+  select(ages, Year, plugin_Mt, se_Mt, epsilon_Mt, change_pct) |> gt() |>
+  cols_label(ages = "Ages", plugin_Mt = "Plug-in (Mt)", se_Mt = "SE (Mt)",
+    epsilon_Mt = "Epsilon-corrected (Mt)", change_pct = "Change (%)") |>
+  fmt_number(columns = c(plugin_Mt, se_Mt, epsilon_Mt), decimals = 3) |>
+  fmt_number(columns = change_pct, decimals = 1)
+```
+
+Across both age groups and all 42 years, the maximum relative difference from sdmTMB across the plug-in estimates, corrected estimates and SEs was `r formatC(ix_error, format = "e", digits = 2)`. All six fits converged, all fixed-parameter Hessians were positive definite, and the largest absolute gradient was `r formatC(max(it$max_gradient), format = "e", digits = 2)`. Agreement checks the implementations of the same approximation. In 2023 the correction increased the index by 19% for ages 1–3 and 13% for ages 4–15. In the 2020 survey gap those increases reached 159% and 110%, respectively. The gap-year estimates are particularly sensitive to the distribution assumed for the unobserved field.
+
+```{r}
+#| label: fig-index-trial
+#| echo: false
+#| fig-cap: "Pollock biomass across the fixed survey domain. The shading spans one generalized delta SE on either side of the plug-in estimate. The dotted vertical line marks the 2020 survey gap. Each panel has its own biomass scale."
+#| fig-alt: "Two time-series panels compare plug-in biomass with the generally higher epsilon-corrected biomass. An uncertainty band follows the plug-in series and widens in the 2020 survey gap."
+#| fig-width: 8
+#| fig-height: 5.2
+plot_ix <- ix |> filter(engine == "sdmRust") |> mutate(ages = paste("Ages", age_label(age)))
+ggplot2::ggplot(plot_ix, ggplot2::aes(x = Year)) +
+  ggplot2::geom_ribbon(ggplot2::aes(ymin = plugin_Mt - se_Mt, ymax = plugin_Mt + se_Mt), fill = "#cbd8e5") +
+  ggplot2::geom_vline(xintercept = 2020, linetype = "dotted") +
+  ggplot2::geom_line(ggplot2::aes(y = plugin_Mt, colour = "Plug-in")) +
+  ggplot2::geom_line(ggplot2::aes(y = epsilon_Mt, colour = "Epsilon-corrected")) +
+  ggplot2::scale_colour_manual(NULL, values = c("Plug-in" = "#234668", "Epsilon-corrected" = "#a94319")) +
+  ggplot2::facet_wrap(~ ages, ncol = 1, scales = "free_y") +
+  ggplot2::labs(y = "Biomass (million metric tonnes)", x = NULL) +
+  ggthemes::theme_few() + ggplot2::theme(legend.position = "bottom")
+```
+
+A small independent test compared the Rust calculations with dense matrix solves and finite differences for a grid with a missing survey year. The 0.2.3 build passed all nine Rust tests and 61 R expectations. Package checking rebuilt the vignettes and retained one compiled-code warning about process-termination symbols in the linked Rust runtime.
+
+To reproduce the trial with sdmRust 0.2.3, run `Rscript --vanilla scripts/benchmark-pollock-index.R` from the repository root. It also accepts the pinned survey RDA and annual weight CSV as local inputs. For an existing intercept-only stationary Tweedie AR(1) fit, use `sdmrust_index(fit, grid, area = grid$area_km2 * 1e-7, bias_correct = TRUE)` when density is in kg/ha and the desired total is in Mt. [Benchmark script](scripts/benchmark-pollock-index.R) · [Annual estimates and SEs](results/bering-pollock-index/annual.csv) · [Individual timings and diagnostics](results/bering-pollock-index/timings.csv) · [Quadrature points and areas](results/bering-pollock-index/grid.csv) · [Environment](results/bering-pollock-index/environment.txt)
 
 ## Can one Rust engine handle both models?
 
@@ -1056,7 +1138,7 @@ Rscript --vanilla scripts/profile-ar1.R
 Rscript --vanilla scripts/benchmark-supernodal.R
 Rscript --vanilla scripts/benchmark-supernodal-api.R
 R CMD build .
-R CMD check --no-manual sdmRust_0.2.2.tar.gz
+R CMD check --no-manual sdmRust_0.2.3.tar.gz
 quarto render report.qmd
 ```
 

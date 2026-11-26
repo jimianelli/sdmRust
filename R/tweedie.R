@@ -275,6 +275,10 @@ sdmrust_prepare_laplace <- function(
       nz = nz,
       field_vertices = vertices,
       ar1 = ar1,
+      index_grid = if (ar1 && p == 1L && ns == 0L &&
+          identical(colnames(X), "(Intercept)")) {
+        list(mesh = mesh$mesh, xy = mesh$xy_cols, time = time, years = years)
+      },
       n_time = nt,
       spatial_prior = prior,
       start = unname(r$tmb_obj$par[ord]),
@@ -435,6 +439,7 @@ sdmrust_laplace_objective <- function(
     gr = function(t) unname(cached(t)[1L + seq_len(k)]),
     evaluate = function(t) unname(evaluate(t)[seq_len(k + 1L)]),
     diagnostics = evaluate,
+    mode = function(t) unname(utils::tail(cached(t), d$m)),
     profile = function() profile,
     prepared = d
   )

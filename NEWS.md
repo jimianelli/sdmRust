@@ -1,3 +1,7 @@
+# sdmRust 0.2.3
+
+* `sdmrust_index()` computes annual area-weighted totals, generalized delta standard errors and optional epsilon bias correction for intercept-only stationary Tweedie AR(1) fits.
+
 # sdmRust 0.2.2
 
 * Stationary Tweedie AR(1) fits now start the spatial range at the survey scale and use the registered native interface to pass the sparse arrays without copying them on each evaluation.

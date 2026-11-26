@@ -90,7 +90,7 @@ tiny_stationary <- function(d, input) {
     H <- optimHess(opt$par, fn, gr)
   }
   opt$objective <- fn(opt$par)
-  list(opt = opt, H = H, obj = list(fn = fn, gr = gr), raw = raw, expand = expand, b = b)
+  list(opt = opt, H = H, obj = list(fn = fn, gr = gr), raw = raw, expand = expand, b = b, spec = spec)
 }
 
 fit_one <- function(engine, age, trial, scratch) {
