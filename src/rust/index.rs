@@ -1,6 +1,6 @@
 // Annual area-weighted sums for an intercept and a single stationary Tweedie field.
-use super::{eta_ad, unpack, Data, Observation, Tweedie, D};
-use crate::{Dual, Real};
+use super::{unpack, Data, Tweedie, D};
+use crate::Real;
 use std::slice::from_raw_parts;
 
 struct Projection<'a> {
@@ -43,25 +43,8 @@ impl Data<'_> {
         let mut skew = vec![0.; self.m];
         if correct {
             adj = self.pat.logdet_gradient(&factor);
-            let mut v_obs = vec![0.; self.n];
-            for k in 0..self.hv.len() {
-                v_obs[self.oi[k] as usize] += adj[self.hi[k] as usize] * self.hv[k];
-            }
-            let (phi, p) = Tweedie::distribution(t, self.p);
-            type Jet = Dual<f64, 1>;
-            for (i, eta) in self.eta(t, u).into_iter().enumerate() {
-                let third = eta_ad::<Tweedie, Jet>(
-                    Jet::variable(eta, 0),
-                    self.y[i],
-                    Jet::c(phi),
-                    Jet::c(p),
-                )
-                .2
-                .d[0];
-                for k in self.bp[i] as usize..self.bp[i + 1] as usize {
-                    skew[self.bi[k] as usize] += self.bv[k] * third * v_obs[i];
-                }
-            }
+            let v_obs = self.observation_variances(&adj);
+            skew = self.logdet_mode_score::<Tweedie>(t, u, &v_obs);
             self.pat.solve(&factor, &mut skew);
         }
         let stride = 3 + t.len();

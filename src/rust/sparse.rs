@@ -8,6 +8,8 @@ pub(super) struct Pattern<'a> {
     rp: &'a [i32],
     prev: &'a [i32],
     positions: &'a [i32],
+    // Exclusive end of the contiguous row run containing each factor entry.
+    run_end: Vec<i32>,
 }
 
 impl<'a> Pattern<'a> {
@@ -52,7 +54,35 @@ impl<'a> Pattern<'a> {
                 last = c;
             }
         }
+        let mut run_end = Vec::new();
+        if nz / m.max(1) >= 8 {
+            let runs = m
+                + (0..m)
+                    .map(|j| {
+                        rows[cp[j] as usize..cp[j + 1] as usize]
+                            .windows(2)
+                            .filter(|w| w[1] - w[0] > 1)
+                            .count()
+                    })
+                    .sum::<usize>();
+            // Indexing individual rows is cheaper when little of L is contiguous.
+            if nz / runs >= 8 {
+                run_end.resize(nz, 0);
+                for j in 0..m {
+                    let mut start = cp[j] as usize;
+                    let end = cp[j + 1] as usize;
+                    for i in start + 1..end {
+                        if rows[i] != rows[i - 1] + 1 {
+                            run_end[start..i].fill(i as i32);
+                            start = i;
+                        }
+                    }
+                    run_end[start..end].fill(end as i32);
+                }
+            }
+        }
         Some(Self {
+            run_end,
             cp,
             rows,
             rp,
@@ -66,6 +96,26 @@ impl<'a> Pattern<'a> {
         self.cp[j] as usize..self.cp[j + 1] as usize
     }
 
+    // Cholesky updates can start halfway through a run. Each returned pair
+    // addresses the same consecutive rows in the factor and dense workspace.
+    #[inline]
+    fn runs(
+        &self,
+        start: usize,
+        end: usize,
+    ) -> impl Iterator<Item = (std::ops::Range<usize>, std::ops::Range<usize>)> + '_ {
+        let mut at = start;
+        std::iter::from_fn(move || {
+            if at == end {
+                return None;
+            }
+            let first = at;
+            at = self.run_end[first] as usize;
+            let row = self.rows[first] as usize;
+            Some((first..at, row..row + (at - first)))
+        })
+    }
+
     pub(super) fn factor<T: Real>(&self, l: &mut [T], work: &mut [T]) -> T {
         let mut ld = T::c(0.0);
         for j in 0..work.len() {
@@ -77,9 +127,18 @@ impl<'a> Pattern<'a> {
                 let c = self.prev[k] as usize;
                 let pos = self.positions[k] as usize;
                 let scale = l[pos];
-                for i in pos..self.cp[c + 1] as usize {
-                    let row = self.rows[i] as usize;
-                    work[row] = work[row] - l[i] * scale;
+                let end = self.cp[c + 1] as usize;
+                if self.run_end.is_empty() {
+                    for i in pos..end {
+                        let row = self.rows[i] as usize;
+                        work[row] = work[row] - l[i] * scale;
+                    }
+                } else {
+                    for (src, dst) in self.runs(pos, end) {
+                        for (w, &v) in work[dst].iter_mut().zip(&l[src]) {
+                            *w = *w - v * scale;
+                        }
+                    }
                 }
             }
             let diag = work[j].sqrt();
@@ -116,10 +175,24 @@ impl<'a> Pattern<'a> {
                 let pos = self.positions[k] as usize;
                 let scale = factor[pos];
                 let mut dot = 0.;
-                for i in pos..self.cp[self.prev[k] as usize + 1] as usize {
-                    let w = work[self.rows[i] as usize];
-                    adj[i] -= scale * w;
-                    dot += factor[i] * w;
+                let end = self.cp[self.prev[k] as usize + 1] as usize;
+                if self.run_end.is_empty() {
+                    for i in pos..end {
+                        let w = work[self.rows[i] as usize];
+                        adj[i] -= scale * w;
+                        dot += factor[i] * w;
+                    }
+                } else {
+                    for (dst, src) in self.runs(pos, end) {
+                        for ((a, &v), &w) in adj[dst.clone()]
+                            .iter_mut()
+                            .zip(&factor[dst])
+                            .zip(&work[src])
+                        {
+                            *a -= scale * w;
+                            dot += v * w;
+                        }
+                    }
                 }
                 adj[pos] -= dot;
             }
@@ -254,6 +327,58 @@ pub unsafe extern "C" fn sdm_spatial_sparse(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn contiguous_updates_match_indexed_updates_across_gaps() {
+        // Two interleaved cliques produce long runs, gaps, and update starts
+        // inside a run. Exercise both directions on the identical factor.
+        let n = 64;
+        let mut columns = vec![0];
+        let mut rows = Vec::new();
+        let mut earlier = vec![Vec::new(); n];
+        let mut values = Vec::new();
+        for j in 0..n {
+            for (i, links) in earlier.iter_mut().enumerate().skip(j) {
+                if (24..40).contains(&i) != (24..40).contains(&j) {
+                    continue;
+                }
+                if i != j {
+                    links.push((j as i32, rows.len() as i32));
+                }
+                rows.push(i as i32);
+                values.push(if i == j {
+                    6.
+                } else {
+                    0.02 * ((i + j) % 5) as f64
+                });
+            }
+            columns.push(rows.len() as i32);
+        }
+        let mut pattern = columns;
+        pattern.extend_from_slice(&rows);
+        let mut ptr = 0;
+        pattern.push(ptr);
+        for links in &earlier {
+            ptr += links.len() as i32;
+            pattern.push(ptr);
+        }
+        pattern.extend(earlier.iter().flatten().map(|&(j, _)| j));
+        pattern.extend(earlier.iter().flatten().map(|&(_, pos)| pos));
+        let mut pat = Pattern::parse(&pattern, n, rows.len()).unwrap();
+        assert!(!pat.run_end.is_empty());
+        let mut fast = values.clone();
+        let ld = pat.factor(&mut fast, &mut vec![0.; n]);
+        let adj = pat.logdet_gradient(&fast);
+        pat.run_end.clear();
+        let indexed_ld = pat.factor(&mut values, &mut vec![0.; n]);
+        assert!((ld - indexed_ld).abs() < 1e-12);
+        for (a, b) in fast.iter().zip(&values) {
+            assert!((a - b).abs() < 1e-13);
+        }
+        for (a, b) in adj.iter().zip(pat.logdet_gradient(&values)) {
+            assert!((a - b).abs() < 1e-13);
+        }
+    }
+
     #[test]
     fn sparse_fill_solve_and_logdet_gradient() {
         // Edges (0,1), (0,3), (1,2), (2,3) create fill (1,3).

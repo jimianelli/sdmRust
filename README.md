@@ -71,6 +71,8 @@ and estimates for both Newton solvers and sdmTMB. [Read the larger-mesh comparis
 
 For an intercept-only stationary Tweedie AR(1) fit, `sdmrust_index(fit, grid, area, bias_correct = TRUE)` returns annual area-weighted totals and generalized delta standard errors on the response scale. The epsilon correction changes the point estimates. For pollock density in kg/ha, `area = grid$area_km2 * 1e-7` gives million metric tonnes. [Annual estimates and timing comparison](https://jimianelli.github.io/sdmRust/#sec-pollock-index)
 
+Release 0.2.4 accelerates the stationary AR(1) fit itself. It groups consecutive rows in sparse factor updates and uses one sparse solve to differentiate the marginal likelihood across all fitted parameters. [Complete pollock fit and index timings](https://jimianelli.github.io/sdmRust/#sec-pollock-fit-speed)
+
 ## Documentation
 
 The 2023 Bering Sea pollock example uses AKsf and GMT to contour survey-derived
@@ -108,7 +110,7 @@ Rscript --vanilla scripts/benchmark-supernodal.R
 Rscript --vanilla scripts/benchmark-supernodal-api.R
 Rscript --vanilla -e 'testthat::test_local()'
 R CMD build .
-R CMD check --no-manual sdmRust_0.2.3.tar.gz
+R CMD check --no-manual sdmRust_0.2.4.tar.gz
 quarto render report.qmd
 ```
 
@@ -128,7 +130,7 @@ git clone https://github.com/sdmTMB/sdmTMB.git ../sdmtmb-upstream
 git -C ../sdmtmb-upstream checkout 13c6cd3e58479bb8e42079cd782c6f73a22adb63
 Rscript scripts/bootstrap.R
 R_LIBS="$PWD/.Rlib" R CMD build .
-R_LIBS="$PWD/.Rlib" R CMD INSTALL --library=.Rlib sdmRust_0.2.3.tar.gz
+R_LIBS="$PWD/.Rlib" R CMD INSTALL --library=.Rlib sdmRust_0.2.4.tar.gz
 ```
 
 Reuse an existing sibling checkout after verifying its commit. `bootstrap.R`

@@ -10,6 +10,8 @@ on:
       - results/bering-pollock-speed/*
       - results/bering-pollock-tuned/*
       - results/bering-pollock-ar1/*
+      - results/bering-pollock-fit-speed/*
+      - scripts/benchmark-pollock-fit-speed.R
       - results/bering-pollock-index/*
       - scripts/benchmark-pollock-index.R
       - scripts/benchmark-pollock-ar1.R
@@ -40,7 +42,8 @@ jobs:
           tuned=results/bering-pollock-tuned
           series=results/bering-pollock-ar1
           index=results/bering-pollock-index
-          mkdir -p "$site/$index"
+          fit_speed=results/bering-pollock-fit-speed
+          mkdir -p "$site/$fit_speed" "$site/$index"
           mkdir -p "$site/$tables" "$site/$maps" "$site/$speed" "$site/$tuned" "$site/$series" "$site/scripts"
           cp report.html "$site/index.html"
           cp "$tables"/{timings,params,checks,public-api}.csv "$site/$tables/"
@@ -49,7 +52,8 @@ jobs:
           cp "$tuned"/{fits.csv,optimizer.csv,environment.txt} "$site/$tuned/"
           cp "$series"/{fits.csv,annual.csv,environment.txt} "$site/$series/"
           cp "$index"/{annual.csv,timings.csv,grid.csv,environment.txt} "$site/$index/"
-          cp scripts/{benchmark-pollock-index,map-bering-pollock,benchmark-bering-pollock,benchmark-pollock-ar1}.R "$site/scripts/"
+          cp "$fit_speed"/{fits.csv,profile.csv,environment.txt} "$site/$fit_speed/"
+          cp scripts/{benchmark-pollock-fit-speed,benchmark-pollock-index,map-bering-pollock,benchmark-bering-pollock,benchmark-pollock-ar1}.R "$site/scripts/"
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: ${{ runner.temp }}/site

@@ -56,7 +56,7 @@ package supplies fill-reducing permutations and symbolic factor envelopes once
 per prepared model. The default solver performs numeric factorizations in Rust.
 Stationary AR(1) fits can also use CHOLMOD for the Newton steps. The pollock
 single-year benchmark compares versions 0.2.0 and 0.2.1. The full-series
-pollock AR(1) fitting benchmark uses version 0.2.2 and the annual index trial uses 0.2.3. The Pacific cod and other
+pollock AR(1) fitting benchmark uses version 0.2.2 and the annual index trial uses 0.2.3. The [full-workflow comparison](#sec-pollock-fit-speed) times releases 0.2.3 and 0.2.4. The Pacific cod and other
 benchmark sections retain the measurements from their original builds.
 
 ## Bering Sea pollock survey maps {#sec-bering-pollock-maps}
@@ -411,8 +411,9 @@ Each cell in the two index-time columns is the median of three calls on the same
 ```{r}
 #| label: tbl-index-speed
 #| echo: false
-#| tbl-cap: "Elapsed seconds to fit and report the full 1982–2023 pollock series. Each index call returns all 42 annual estimates and their SEs."
-ix_times |> select(ages, engine, fit, index_FALSE, index_TRUE, total) |> gt() |>
+#| tbl-cap: "Elapsed seconds to fit and report the full 1982–2023 pollock series. This three-package trial used sdmRust 0.2.3. Each index call returns all 42 annual estimates and their SEs."
+ix_times |> mutate(engine = if_else(engine == "sdmRust", "sdmRust 0.2.3", engine)) |>
+  select(ages, engine, fit, index_FALSE, index_TRUE, total) |> gt() |>
   cols_label(ages = "Ages", engine = "Implementation", fit = "Full fit",
     index_FALSE = "Index + SE", index_TRUE = "Epsilon index + SE", total = "Fit + epsilon index + SE") |>
   fmt_number(columns = c(fit, index_FALSE, index_TRUE, total), decimals = 2)
@@ -421,6 +422,61 @@ ix_times |> select(ages, engine, fit, index_FALSE, index_TRUE, total) |> gt() |>
 After fitting, sdmRust took **`r sprintf("%.2f", ix_times$index_TRUE[ix_times$age == "younger" & ix_times$engine == "sdmRust"])` s** for ages 1–3 and **`r sprintf("%.2f", ix_times$index_TRUE[ix_times$age == "older" & ix_times$engine == "sdmRust"])` s** for ages 4–15 to return all corrected indices and SEs. Most of the elapsed time for all three implementations went into fitting. sdmTMB's public call also constructs log-scale summaries and confidence limits.
 
 The Rust routine factors the conditional field Hessian once per call. It reuses that factor for the annual SEs and, when requested, computes the inverse entries needed for the epsilon derivative. sdmTMB uses its public `get_index()` method and reports the response-scale `se_natural`. The tinyVAST benchmark uses the package's compiled annual `Metric` and epsilon perturbation. Its benchmark adapter propagates the six-parameter stationary first-year constraint through the generalized delta calculation. These timings measure those particular implementations. [sdmTMB index method](https://sdmtmb.github.io/sdmTMB/reference/get_index.html) · [tinyVAST integration method](https://vast-lib.github.io/tinyVAST/reference/integrate_output.html)
+
+### How much faster is the complete fit in sdmRust 0.2.4? {#sec-pollock-fit-speed}
+
+```{r}
+#| label: fit-speed-data
+#| include: false
+speed <- read.csv("results/bering-pollock-fit-speed/fits.csv", colClasses = c(version = "character"))
+components <- read.csv("results/bering-pollock-fit-speed/profile.csv", colClasses = c(version = "character"))
+stopifnot(nrow(speed) == 12, nrow(components) == 12, all(speed$convergence == 0L,
+  speed$max_gradient < 1e-4, speed$min_eigen > 0), all(count(speed, version, age)$n == 3))
+runtime <- speed |> summarise(fit = median(fit_seconds), total = median(total_seconds),
+                              .by = c(age, version)) |>
+  mutate(build = if_else(version == "0.2.3", "previous", "current")) |>
+  select(-version) |> pivot_wider(names_from = build, values_from = c(fit, total)) |>
+  mutate(ages = age_label(age), ratio = total_previous / total_current,
+    saved = total_previous - total_current, reduction = 100 * saved / total_previous) |>
+  arrange(ages)
+warm <- components |> summarise(seconds = median(probe_seconds), .by = c(age, version)) |>
+  mutate(build = if_else(version == "0.2.3", "previous", "current")) |>
+  select(-version) |> pivot_wider(names_from = build, values_from = seconds) |> arrange(age_label(age))
+worst <- max(speed$max_plugin_relative_diff, speed$max_corrected_relative_diff, speed$max_se_relative_diff)
+```
+
+Starting from the survey data and a shared mesh, sdmRust 0.2.4 reduced median elapsed time by **`r round(runtime$reduction[1])`% for ages 1–3** and **`r round(runtime$reduction[2])`% for ages 4–15**. The clock stopped when the call returned all 42 epsilon-corrected indices and their generalized delta SEs. Each age group and version had three independent, single-threaded fits. The order of the versions alternated across the six pairs. Package loading, survey preparation and construction of the shared mesh and prediction grid were outside the timers. Both versions used the default Rust solver, identical starting rules, optimizer tolerances and Hessian checks.
+
+```{r}
+#| label: tbl-pollock-full-fit-speed
+#| echo: false
+#| tbl-cap: "Median elapsed seconds for the full pollock workflow. Fit times include setup, optimization and the fixed-parameter Hessian. Totals also include prediction on the common grid, epsilon correction, and all annual index SEs."
+runtime |> select(ages, fit_previous, fit_current, total_previous, total_current, saved, ratio) |>
+  gt() |> cols_label(ages = "Ages", fit_previous = "0.2.3", fit_current = "0.2.4",
+    total_previous = "0.2.3", total_current = "0.2.4", saved = "Seconds saved", ratio = "Speed ratio") |>
+  tab_spanner(label = "Fit (s)", columns = c(fit_previous, fit_current)) |>
+  tab_spanner(label = "Fit + corrected indices + SEs (s)", columns = c(total_previous, total_current)) |>
+  fmt_number(columns = c(fit_previous, fit_current, total_previous, total_current, saved), decimals = 1) |>
+  fmt_number(columns = ratio, decimals = 2)
+```
+
+Two operations changed. First, where successive entries of the sparse Cholesky factor occupy consecutive rows, Rust updates them as a group. This reduces indexing during field fitting and differentiation. Second, the model needs the gradient of one marginal likelihood. The previous calculation solved for the entire field's sensitivity to each of the six parameters. The new calculation combines the contributions to that scalar likelihood first, then uses a single sparse solve to propagate them to all six parameters. It accumulates spatial prior derivatives over the nonzero entries of the three finite-element matrices.
+
+::: {.callout-note collapse="true"}
+## Why one solve gives the full gradient
+
+Let $f(\theta,u)$ be the joint negative log likelihood, $u$ the fitted field, and $H=f_{uu}$ the field Hessian. Write $L=f+\tfrac12\log|H|$ for the Laplace objective before substituting the fitted field. Differentiating the field score $f_u=0$ gives
+$$
+\nabla_\theta L(\theta,\hat u)=L_\theta-f_{\theta u}H^{-1}L_u.
+$$
+The implementation solves $H v=L_u$ once and contracts the result with the mixed derivatives for all parameters.
+:::
+
+At the same nearby parameter vector after seeding the field at the same reference fit, one likelihood-and-gradient evaluation fell from `r sprintf("%.2f", warm$previous[1])` to `r sprintf("%.2f", warm$current[1])` seconds for ages 1–3 and from `r sprintf("%.2f", warm$previous[2])` to `r sprintf("%.2f", warm$current[2])` seconds for ages 4–15. The largest difference in a gradient component at those points was `r formatC(max(speed$max_probe_score_diff), format = "e", digits = 2)`. Across all 12 fits the largest absolute final gradient was `r formatC(max(speed$max_gradient), format = "e", digits = 2)`, and all fixed-parameter Hessians were positive definite. Compared with the matched sdmTMB fit above, the maximum relative difference across annual plug-in indices, corrected indices and their reported SEs was `r formatC(worst, format = "e", digits = 2)`.
+
+The 0.2.4 build passed 10 Rust tests and 62 R expectations, including a comparison with forward differentiation for a model with a smoother. The package check retained the Rust runtime symbol warning described below.
+
+These speed ratios compare the two Rust releases. The three-package trial above gives separate tinyVAST and sdmTMB measurements on the same survey. To reproduce this comparison, install sdmRust 0.2.4, point `SDMRUST_BASELINE_LIB` to a separate library containing the [0.2.3 source revision](https://github.com/jimianelli/sdmRust/commit/83ea4bdaea9679b6746bb1773bfe501fc8f0f719), and run `Rscript --vanilla scripts/benchmark-pollock-fit-speed.R`. [Benchmark script](scripts/benchmark-pollock-fit-speed.R) · [Twelve full fits and numerical checks](results/bering-pollock-fit-speed/fits.csv) · [Fixed-point profiling times](results/bering-pollock-fit-speed/profile.csv) · [Environment](results/bering-pollock-fit-speed/environment.txt)
 
 ### Size of the correction
 
@@ -1138,7 +1194,7 @@ Rscript --vanilla scripts/profile-ar1.R
 Rscript --vanilla scripts/benchmark-supernodal.R
 Rscript --vanilla scripts/benchmark-supernodal-api.R
 R CMD build .
-R CMD check --no-manual sdmRust_0.2.3.tar.gz
+R CMD check --no-manual sdmRust_0.2.4.tar.gz
 quarto render report.qmd
 ```
 

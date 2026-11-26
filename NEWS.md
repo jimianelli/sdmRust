@@ -1,3 +1,7 @@
+# sdmRust 0.2.4
+
+* Stationary Tweedie AR(1) fits now use one adjoint solve for the marginal gradient. Sparse factorization and its log-determinant gradient use contiguous row runs when the factor pattern supports them.
+
 # sdmRust 0.2.3
 
 * `sdmrust_index()` computes annual area-weighted totals, generalized delta standard errors and optional epsilon bias correction for intercept-only stationary Tweedie AR(1) fits.

@@ -314,15 +314,40 @@ impl Data<'_> {
         let (mode, it, score) = self
             .mode::<F>(t, initial, solver, profile)
             .or_else(|| initial.and_then(|_| self.mode::<F>(t, None, solver, profile)))?;
-        let tick = Instant::now();
         let th: Vec<D> = t
             .iter()
             .enumerate()
             .map(|(j, &v)| D::variable(v, j))
             .collect();
-        let q = self.precision::<F, _>(&th);
+        let f = match (prior, reverse) {
+            (Some(sp), true) => self.ar1_adjoint::<F>(t, &th, &mode, sp, profile)?,
+            _ => self.forward_laplace::<F>(&th, &mode, prior, reverse, profile)?,
+        };
+        let mut out = vec![f.v];
+        out.extend_from_slice(&f.d[..k]);
+        out.push(score);
+        out.push(it as f64);
+        // Return conditional mode in the reordered numerical basis for predictions.
+        out.extend(mode);
+        if out.iter().all(|x| x.is_finite()) {
+            Some(out)
+        } else {
+            None
+        }
+    }
+    fn forward_laplace<F: Observation>(
+        &self,
+        th: &[D],
+        mode: &[f64],
+        prior: Option<&SpatialPrior>,
+        reverse: bool,
+        profile: &mut [f64; 9],
+    ) -> Option<D> {
+        let k = th.len();
+        let tick = Instant::now();
+        let q = self.precision::<F, _>(th);
         let uc: Vec<D> = mode.iter().map(|&v| D::c(v)).collect();
-        let (_, g, h) = self.derivatives::<F, _>(&th, &uc, &q);
+        let (_, g, h) = self.derivatives::<F, _>(th, &uc, &q);
         let mut lf: Vec<f64> = h.iter().map(|x| x.v).collect();
         let mut work = vec![0.; self.m];
         profile[3] += tick.elapsed().as_secs_f64();
@@ -341,8 +366,8 @@ impl Data<'_> {
         }
         profile[4] += tick.elapsed().as_secs_f64();
         let tick = Instant::now();
-        let (mut f, _, mut h) = self.derivatives::<F, _>(&th, &ud, &q);
-        let (phi, shape) = F::distribution(&th, self.p);
+        let (mut f, _, mut h) = self.derivatives::<F, _>(th, &ud, &q);
+        let (phi, shape) = F::distribution(th, self.p);
         profile[5] += tick.elapsed().as_secs_f64();
         let tick = Instant::now();
         f = f + F::constant(self.y, phi, shape)?;
@@ -351,7 +376,7 @@ impl Data<'_> {
         let mut q = q;
         let mut work = vec![D::c(0.); self.m];
         let ldq = match prior {
-            Some(sp) => sp.logdet(&th, self.p, self.m - sp.vertices * sp.years),
+            Some(sp) => sp.logdet(th, self.p, self.m - sp.vertices * sp.years),
             None => self.pat.factor(&mut q, &mut work),
         };
         profile[7] += tick.elapsed().as_secs_f64();
@@ -370,17 +395,7 @@ impl Data<'_> {
         };
         profile[8] += tick.elapsed().as_secs_f64();
         f = f + D::c(0.5) * (ldh - ldq);
-        let mut out = vec![f.v];
-        out.extend_from_slice(&f.d[..k]);
-        out.push(score);
-        out.push(it as f64);
-        // Return conditional mode in the reordered numerical basis for predictions.
-        out.extend(mode);
-        if out.iter().all(|x| x.is_finite()) {
-            Some(out)
-        } else {
-            None
-        }
+        Some(f)
     }
 }
 /// Internal ABI: validated wrapper owns all buffers and their exact lengths.
@@ -698,3 +713,6 @@ mod tests {
 
 #[path = "index.rs"]
 mod index;
+
+#[path = "ar1_gradient.rs"]
+mod ar1_gradient;

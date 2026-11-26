@@ -121,6 +121,11 @@ test_that("stationary AR(1) Tweedie handles unsampled years and both rho signs",
     expect_lt(max(abs(super$evaluate(t)-want)), 1e-6)
     expect_lt(unname(o$diagnostics(t)["inner_score"]), 1e-8)
   }
+  # The scalar adjoint also differentiates the prior and fitted field when
+  # the smooth, linear predictor, dispersion and range move together.
+  forward <- sdmrust_laplace_objective(p, warm = FALSE, reverse = FALSE)
+  t <- p$start + seq_along(p$start) * 0.025
+  expect_equal(o$evaluate(t), forward$evaluate(t), tolerance = 1e-7)
   restored <- unserialize(serialize(super, NULL))
   expect_equal(restored$evaluate(t), super$evaluate(t), tolerance = 1e-8)
   expect_error(sdmrust_prepare(f, d, tweedie(), m, spatial="off", time="year",
