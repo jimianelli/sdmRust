@@ -1,6 +1,9 @@
 /target/
 /.Rlib/
 /report_files/
+/simulated-spde_files/
+/simulated-spde.rmarkdown
+/simulated-spde.knit.md
 /.quarto/
 /results/*-input.rds
 /src/rust-target/

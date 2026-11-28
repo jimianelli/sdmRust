@@ -1,0 +1,112 @@
+"version","phase","stage","calls","seconds"
+"baseline","PORT","marginal value",13,12.007730166
+"baseline","PORT","Newton Cholesky",41,8.928307792
+"baseline","PORT","final Cholesky",13,2.838206793
+"baseline","PORT","Newton solves",41,0.200155458
+"baseline","PORT","mode point",83,0.033118548
+"baseline","PORT","prior determinant",13,0.000991958
+"baseline","PORT","conditional determinant",13,0.003968502
+"baseline","PORT","selected inverse",10,4.209557624
+"baseline","PORT","gradient solve",10,0.045158874
+"baseline","PORT","marginal score",10,4.260003792
+"baseline","PORT","mode search",13,12.002757958
+"baseline","PORT and polish","marginal value",19,22.674124583
+"baseline","PORT and polish","Newton Cholesky",82,17.951603955
+"baseline","PORT and polish","final Cholesky",19,4.154285376
+"baseline","PORT and polish","Newton solves",82,0.402108418
+"baseline","PORT and polish","mode point",390,0.15113197
+"baseline","PORT and polish","prior determinant",19,0.00145375
+"baseline","PORT and polish","conditional determinant",19,0.005815293
+"baseline","PORT and polish","selected inverse",16,6.764666456
+"baseline","PORT and polish","gradient solve",16,0.073034164
+"baseline","PORT and polish","marginal score",16,6.845796001
+"baseline","PORT and polish","mode search",19,22.666838376
+"baseline","PORT, polish and final Hessian","marginal value",23,25.145337375
+"baseline","PORT, polish and final Hessian","Newton Cholesky",89,19.499620163
+"baseline","PORT, polish and final Hessian","final Cholesky",23,5.037246126
+"baseline","PORT, polish and final Hessian","Newton solves",89,0.435904461
+"baseline","PORT, polish and final Hessian","mode point",401,0.155604221
+"baseline","PORT, polish and final Hessian","prior determinant",23,0.001756374
+"baseline","PORT, polish and final Hessian","conditional determinant",23,0.006989336
+"baseline","PORT, polish and final Hessian","selected inverse",20,8.467953539
+"baseline","PORT, polish and final Hessian","gradient solve",20,0.092128205
+"baseline","PORT, polish and final Hessian","marginal score",20,8.570089001
+"baseline","PORT, polish and final Hessian","mode search",23,25.136570835
+"mode reuse","PORT","marginal value",13,4.101965041
+"mode reuse","PORT","Newton Cholesky",4,0.888252499
+"mode reuse","PORT","final Cholesky",13,2.866788165
+"mode reuse","PORT","Newton solves",64,0.298928835
+"mode reuse","PORT","mode point",76,0.030972248
+"mode reuse","PORT","prior determinant",13,0.000992044
+"mode reuse","PORT","conditional determinant",13,0.004152125
+"mode reuse","PORT","selected inverse",10,4.189109124
+"mode reuse","PORT","gradient solve",10,0.048365625
+"mode reuse","PORT","marginal score",10,4.24239275
+"mode reuse","PORT","mode search",13,4.096809498
+"mode reuse","PORT","reused-factor trial",60,0.310556043
+"mode reuse","PORT","reused-factor accepted",57,7.91e-07
+"mode reuse","PORT and polish","marginal value",19,5.500299541
+"mode reuse","PORT and polish","Newton Cholesky",4,0.888252499
+"mode reuse","PORT and polish","final Cholesky",19,4.186318624
+"mode reuse","PORT and polish","Newton solves",78,0.364551376
+"mode reuse","PORT and polish","mode point",96,0.03927608
+"mode reuse","PORT and polish","prior determinant",19,0.001448378
+"mode reuse","PORT and polish","conditional determinant",19,0.006002124
+"mode reuse","PORT and polish","selected inverse",16,6.714151998
+"mode reuse","PORT and polish","gradient solve",16,0.076441874
+"mode reuse","PORT and polish","marginal score",16,6.79838504
+"mode reuse","PORT and polish","mode search",19,5.492833289
+"mode reuse","PORT and polish","reused-factor trial",74,0.384163129
+"mode reuse","PORT and polish","reused-factor accepted",71,1.04e-06
+"mode reuse","PORT, polish and final Hessian","marginal value",23,6.444567208
+"mode reuse","PORT, polish and final Hessian","Newton Cholesky",4,0.888252499
+"mode reuse","PORT, polish and final Hessian","final Cholesky",23,5.065102916
+"mode reuse","PORT, polish and final Hessian","Newton solves",90,0.420097085
+"mode reuse","PORT, polish and final Hessian","mode point",112,0.045633911
+"mode reuse","PORT, polish and final Hessian","prior determinant",23,0.001764961
+"mode reuse","PORT, polish and final Hessian","conditional determinant",23,0.007182291
+"mode reuse","PORT, polish and final Hessian","selected inverse",20,8.396393164
+"mode reuse","PORT, polish and final Hessian","gradient solve",20,0.094976207
+"mode reuse","PORT, polish and final Hessian","marginal score",20,8.50112779
+"mode reuse","PORT, polish and final Hessian","mode search",23,6.435600289
+"mode reuse","PORT, polish and final Hessian","reused-factor trial",86,0.446165961
+"mode reuse","PORT, polish and final Hessian","reused-factor accepted",83,1.289e-06
+"optimized","PORT","marginal value",13,2.318577207
+"optimized","PORT","Newton Cholesky",4,0.464438999
+"optimized","PORT","final Cholesky",13,1.508080458
+"optimized","PORT","Newton solves",64,0.299353669
+"optimized","PORT","mode point",76,0.030483788
+"optimized","PORT","prior determinant",13,0.00101425
+"optimized","PORT","conditional determinant",13,0.003798498
+"optimized","PORT","selected inverse",10,4.35478179
+"optimized","PORT","gradient solve",10,0.046636124
+"optimized","PORT","marginal score",10,4.406370165
+"optimized","PORT","mode search",13,2.313753289
+"optimized","PORT","reused-factor trial",60,0.311770043
+"optimized","PORT","reused-factor accepted",57,6.69e-07
+"optimized","PORT and polish","marginal value",19,3.08575179
+"optimized","PORT and polish","Newton Cholesky",4,0.464438999
+"optimized","PORT and polish","final Cholesky",19,2.198047958
+"optimized","PORT and polish","Newton solves",78,0.363995586
+"optimized","PORT and polish","mode point",96,0.038406121
+"optimized","PORT and polish","prior determinant",19,0.00149404
+"optimized","PORT and polish","conditional determinant",19,0.005514664
+"optimized","PORT and polish","selected inverse",16,6.947225332
+"optimized","PORT and polish","gradient solve",16,0.074247042
+"optimized","PORT and polish","marginal score",16,7.029262624
+"optimized","PORT and polish","mode search",19,3.07872704
+"optimized","PORT and polish","reused-factor trial",74,0.383994251
+"optimized","PORT and polish","reused-factor accepted",71,8.77e-07
+"optimized","PORT, polish and final Hessian","marginal value",23,3.615744123
+"optimized","PORT, polish and final Hessian","Newton Cholesky",4,0.464438999
+"optimized","PORT, polish and final Hessian","final Cholesky",23,2.662384167
+"optimized","PORT, polish and final Hessian","Newton solves",90,0.419640959
+"optimized","PORT, polish and final Hessian","mode point",112,0.044753829
+"optimized","PORT, polish and final Hessian","prior determinant",23,0.001806999
+"optimized","PORT, polish and final Hessian","conditional determinant",23,0.006845249
+"optimized","PORT, polish and final Hessian","selected inverse",20,8.682143998
+"optimized","PORT, polish and final Hessian","gradient solve",20,0.092162791
+"optimized","PORT, polish and final Hessian","marginal score",20,8.783946874
+"optimized","PORT, polish and final Hessian","mode search",23,3.607072707
+"optimized","PORT, polish and final Hessian","reused-factor trial",86,0.446075292
+"optimized","PORT, polish and final Hessian","reused-factor accepted",83,9.6e-07

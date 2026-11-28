@@ -1,0 +1,13 @@
+"phase","action","factor_class","caller","count","elapsed_seconds"
+"Final marginal Hessian","Newton correction","dCHMsuper","f",8,1.01400000000001
+"Newton polish","Newton correction","dCHMsuper","f",10,1.268
+"PORT optimizer","Newton correction","dCHMsuper","f",28,3.547
+"Validation","Newton correction","dCHMsuper","f",1,0.126999999999999
+"Final marginal Hessian","Laplace evaluation","dCHMsuper","ff",4,0.509
+"Newton polish","Laplace evaluation","dCHMsuper","ff",9,1.142
+"PORT optimizer","Laplace evaluation","dCHMsuper","ff",23,2.909
+"Validation","Laplace evaluation","dCHMsuper","ff",1,0.127000000000002
+"Final marginal Hessian","final mode check","dCHMsuper","iterate",4,0.513000000000002
+"Newton polish","final mode check","dCHMsuper","iterate",6,0.760000000000003
+"PORT optimizer","final mode check","dCHMsuper","iterate",13,1.642
+"Validation","final mode check","dCHMsuper","iterate",1,0.126999999999999

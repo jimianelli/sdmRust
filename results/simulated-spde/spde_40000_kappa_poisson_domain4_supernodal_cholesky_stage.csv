@@ -1,0 +1,79 @@
+version,phase,stage,calls,seconds
+before supernodal Cholesky,PORT,marginal value,13,2.393139957
+before supernodal Cholesky,PORT,Newton Cholesky,4,0.480521709
+before supernodal Cholesky,PORT,final Cholesky,13,1.556154418
+before supernodal Cholesky,PORT,Newton solves,64,0.308751832
+before supernodal Cholesky,PORT,mode point,76,0.031053541
+before supernodal Cholesky,PORT,prior determinant,13,0.000995126
+before supernodal Cholesky,PORT,conditional determinant,13,0.004142707
+before supernodal Cholesky,PORT,selected inverse,10,0.889654125
+before supernodal Cholesky,PORT,gradient solve,10,0.050485208
+before supernodal Cholesky,PORT,marginal score,10,0.945456293
+before supernodal Cholesky,PORT,mode search,13,2.387991208
+before supernodal Cholesky,PORT,reused-factor trial,60,0.31973721
+before supernodal Cholesky,PORT,reused-factor accepted,57,7.95e-07
+before supernodal Cholesky,PORT and polish,marginal value,19,3.173693499
+before supernodal Cholesky,PORT and polish,Newton Cholesky,4,0.480521709
+before supernodal Cholesky,PORT and polish,final Cholesky,19,2.256313711
+before supernodal Cholesky,PORT and polish,Newton solves,78,0.375941376
+before supernodal Cholesky,PORT and polish,mode point,96,0.03932475
+before supernodal Cholesky,PORT and polish,prior determinant,19,0.001459127
+before supernodal Cholesky,PORT and polish,conditional determinant,19,0.006047207
+before supernodal Cholesky,PORT and polish,selected inverse,16,1.415305918
+before supernodal Cholesky,PORT and polish,gradient solve,16,0.078977251
+before supernodal Cholesky,PORT and polish,marginal score,16,1.50253467
+before supernodal Cholesky,PORT and polish,mode search,19,3.166171125
+before supernodal Cholesky,PORT and polish,reused-factor trial,74,0.39473021
+before supernodal Cholesky,PORT and polish,reused-factor accepted,71,1.127e-06
+before supernodal Cholesky,"PORT, polish and final Hessian",marginal value,23,3.717196749
+before supernodal Cholesky,"PORT, polish and final Hessian",Newton Cholesky,4,0.480521709
+before supernodal Cholesky,"PORT, polish and final Hessian",final Cholesky,23,2.73301692
+before supernodal Cholesky,"PORT, polish and final Hessian",Newton solves,90,0.432232709
+before supernodal Cholesky,"PORT, polish and final Hessian",mode point,112,0.046132209
+before supernodal Cholesky,"PORT, polish and final Hessian",prior determinant,23,0.00178396
+before supernodal Cholesky,"PORT, polish and final Hessian",conditional determinant,23,0.007342916
+before supernodal Cholesky,"PORT, polish and final Hessian",selected inverse,20,1.756693834
+before supernodal Cholesky,"PORT, polish and final Hessian",gradient solve,20,0.097879168
+before supernodal Cholesky,"PORT, polish and final Hessian",marginal score,20,1.864816087
+before supernodal Cholesky,"PORT, polish and final Hessian",mode search,23,3.708050292
+before supernodal Cholesky,"PORT, polish and final Hessian",reused-factor trial,86,0.457793169
+before supernodal Cholesky,"PORT, polish and final Hessian",reused-factor accepted,83,1.334e-06
+after supernodal Cholesky,PORT,marginal value,13,1.000865375
+after supernodal Cholesky,PORT,Newton Cholesky,4,0.150521791
+after supernodal Cholesky,PORT,final Cholesky,13,0.4937825
+after supernodal Cholesky,PORT,Newton solves,64,0.306033916
+after supernodal Cholesky,PORT,mode point,76,0.032690124
+after supernodal Cholesky,PORT,prior determinant,13,0.001059541
+after supernodal Cholesky,PORT,conditional determinant,13,0.004484377
+after supernodal Cholesky,PORT,selected inverse,10,0.870509165
+after supernodal Cholesky,PORT,gradient solve,10,0.047780832
+after supernodal Cholesky,PORT,marginal score,10,0.923554914
+after supernodal Cholesky,PORT,mode search,13,0.995311165
+after supernodal Cholesky,PORT,reused-factor trial,60,0.321119498
+after supernodal Cholesky,PORT,reused-factor accepted,57,5.291e-06
+after supernodal Cholesky,PORT and polish,marginal value,19,1.305543501
+after supernodal Cholesky,PORT and polish,Newton Cholesky,4,0.150521791
+after supernodal Cholesky,PORT and polish,final Cholesky,19,0.719437541
+after supernodal Cholesky,PORT and polish,Newton solves,78,0.371492085
+after supernodal Cholesky,PORT and polish,mode point,96,0.041255459
+after supernodal Cholesky,PORT and polish,prior determinant,19,0.001528166
+after supernodal Cholesky,PORT and polish,conditional determinant,19,0.006524711
+after supernodal Cholesky,PORT and polish,selected inverse,16,1.390654374
+after supernodal Cholesky,PORT and polish,gradient solve,16,0.076234415
+after supernodal Cholesky,PORT and polish,marginal score,16,1.475053208
+after supernodal Cholesky,PORT and polish,mode search,19,1.29747429
+after supernodal Cholesky,PORT and polish,reused-factor trial,74,0.394699872
+after supernodal Cholesky,PORT and polish,reused-factor accepted,71,5.791e-06
+after supernodal Cholesky,"PORT, polish and final Hessian",marginal value,23,1.534132377
+after supernodal Cholesky,"PORT, polish and final Hessian",Newton Cholesky,4,0.150521791
+after supernodal Cholesky,"PORT, polish and final Hessian",final Cholesky,23,0.878768334
+after supernodal Cholesky,"PORT, polish and final Hessian",Newton solves,90,0.42986646
+after supernodal Cholesky,"PORT, polish and final Hessian",mode point,112,0.048193336
+after supernodal Cholesky,"PORT, polish and final Hessian",prior determinant,23,0.001835041
+after supernodal Cholesky,"PORT, polish and final Hessian",conditional determinant,23,0.007984544
+after supernodal Cholesky,"PORT, polish and final Hessian",selected inverse,20,1.744787041
+after supernodal Cholesky,"PORT, polish and final Hessian",gradient solve,20,0.095237998
+after supernodal Cholesky,"PORT, polish and final Hessian",marginal score,20,1.850170418
+after supernodal Cholesky,"PORT, polish and final Hessian",mode search,23,1.524292874
+after supernodal Cholesky,"PORT, polish and final Hessian",reused-factor trial,86,0.46013433
+after supernodal Cholesky,"PORT, polish and final Hessian",reused-factor accepted,83,6.376e-06

@@ -59,6 +59,10 @@ single-year benchmark compares versions 0.2.0 and 0.2.1. The full-series
 pollock AR(1) fitting benchmark uses version 0.2.2 and the annual index trial uses 0.2.3. The [full-workflow comparison](#sec-pollock-fit-speed) times releases 0.2.3 and 0.2.4. The Pacific cod and other
 benchmark sections retain the measurements from their original builds.
 
+[Simulated SPDE with spatial random effects](simulated-spde.html) compares an independent
+Rust prototype with TMB on synthetic Gaussian and Poisson fields. It includes
+archived timings for up to 40,000 spatial effects.
+
 ## Bering Sea pollock survey maps {#sec-bering-pollock-maps}
 
 The 2023 Alaska Fisheries Science Center bottom trawl survey data in tinyVAST cover

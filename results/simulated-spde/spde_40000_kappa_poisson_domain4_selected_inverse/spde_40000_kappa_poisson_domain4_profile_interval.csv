@@ -1,0 +1,3 @@
+"engine","domain_side","grid_spacing","effects","exposure","tau","kappa","nll","kappa_search_lower","kappa_search_upper","kappa_profile_lower","kappa_profile_upper","profile_lower_at_bound","profile_upper_at_bound","profile_level","profile_nll_cutoff","lower_delta_nll","upper_delta_nll","profile_seconds","profile_evaluations"
+"Rust sparse",4,0.0199004975124378,40000,400,0.690643031421442,2.5200404574943,179657.668000249,0.05,100,1.60386601732433,3.26091997968183,FALSE,FALSE,0.95,1.92072941034706,1.92072941656807,1.92072983432445,27.599,19
+"TMB",4,0.0199004975124378,40000,400,0.690643031421442,2.5200404574943,179657.668000253,0.05,100,1.60386601817973,3.26091997929776,FALSE,FALSE,0.95,1.92072941034706,1.92072941339575,1.920729829435,107.035,19

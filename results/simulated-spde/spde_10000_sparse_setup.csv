@@ -1,0 +1,4 @@
+"effects","engine","seconds","precision_entries","factor_slots"
+10000,"Rust banded",0.175056934356689,NA,NA
+10000,"Rust sparse",0.0704820156097412,69002,784709
+10000,"TMB",0.250836849212646,NA,NA

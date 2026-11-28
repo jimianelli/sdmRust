@@ -1,0 +1,2 @@
+side,selected_entries,max_width,pair_updates,cursor_skips,source_runs,longest_source_run,columns_width_100_plus,pairs_width_100_plus,full_suffix_hits,full_suffix_pairs,pairs_run_1,pairs_run_2_to_3,pairs_run_4_to_7,pairs_run_8_to_15,pairs_run_16_to_31,pairs_run_32_to_63,pairs_run_64_to_127,pairs_run_128_to_255,pairs_run_256_plus
+200,4187605,596,501527876,254807414,11180237,595,12294,469353701,721660,158150504,3206674,908848,3857674,14155963,38140573,72796241,105145399,141173830,122142674

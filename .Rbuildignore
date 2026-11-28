@@ -4,6 +4,7 @@
 ^target$
 ^results$
 ^report.*$
+^simulated-spde(\..*|_files)$
 ^scripts$
 ^docs$
 ^README\.md$

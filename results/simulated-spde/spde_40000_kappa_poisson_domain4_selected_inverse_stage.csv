@@ -1,0 +1,79 @@
+version,phase,stage,calls,seconds
+before selected inverse optimization,PORT,marginal value,13,2.318577207
+before selected inverse optimization,PORT,Newton Cholesky,4,0.464438999
+before selected inverse optimization,PORT,final Cholesky,13,1.508080458
+before selected inverse optimization,PORT,Newton solves,64,0.299353669
+before selected inverse optimization,PORT,mode point,76,0.030483788
+before selected inverse optimization,PORT,prior determinant,13,0.00101425
+before selected inverse optimization,PORT,conditional determinant,13,0.003798498
+before selected inverse optimization,PORT,selected inverse,10,4.35478179
+before selected inverse optimization,PORT,gradient solve,10,0.046636124
+before selected inverse optimization,PORT,marginal score,10,4.406370165
+before selected inverse optimization,PORT,mode search,13,2.313753289
+before selected inverse optimization,PORT,reused-factor trial,60,0.311770043
+before selected inverse optimization,PORT,reused-factor accepted,57,6.69e-07
+before selected inverse optimization,PORT and polish,marginal value,19,3.08575179
+before selected inverse optimization,PORT and polish,Newton Cholesky,4,0.464438999
+before selected inverse optimization,PORT and polish,final Cholesky,19,2.198047958
+before selected inverse optimization,PORT and polish,Newton solves,78,0.363995586
+before selected inverse optimization,PORT and polish,mode point,96,0.038406121
+before selected inverse optimization,PORT and polish,prior determinant,19,0.00149404
+before selected inverse optimization,PORT and polish,conditional determinant,19,0.005514664
+before selected inverse optimization,PORT and polish,selected inverse,16,6.947225332
+before selected inverse optimization,PORT and polish,gradient solve,16,0.074247042
+before selected inverse optimization,PORT and polish,marginal score,16,7.029262624
+before selected inverse optimization,PORT and polish,mode search,19,3.07872704
+before selected inverse optimization,PORT and polish,reused-factor trial,74,0.383994251
+before selected inverse optimization,PORT and polish,reused-factor accepted,71,8.77e-07
+before selected inverse optimization,"PORT, polish and final Hessian",marginal value,23,3.615744123
+before selected inverse optimization,"PORT, polish and final Hessian",Newton Cholesky,4,0.464438999
+before selected inverse optimization,"PORT, polish and final Hessian",final Cholesky,23,2.662384167
+before selected inverse optimization,"PORT, polish and final Hessian",Newton solves,90,0.419640959
+before selected inverse optimization,"PORT, polish and final Hessian",mode point,112,0.044753829
+before selected inverse optimization,"PORT, polish and final Hessian",prior determinant,23,0.001806999
+before selected inverse optimization,"PORT, polish and final Hessian",conditional determinant,23,0.006845249
+before selected inverse optimization,"PORT, polish and final Hessian",selected inverse,20,8.682143998
+before selected inverse optimization,"PORT, polish and final Hessian",gradient solve,20,0.092162791
+before selected inverse optimization,"PORT, polish and final Hessian",marginal score,20,8.783946874
+before selected inverse optimization,"PORT, polish and final Hessian",mode search,23,3.607072707
+before selected inverse optimization,"PORT, polish and final Hessian",reused-factor trial,86,0.446075292
+before selected inverse optimization,"PORT, polish and final Hessian",reused-factor accepted,83,9.6e-07
+supernodal selected inverse,PORT,marginal value,13,2.282625918
+supernodal selected inverse,PORT,Newton Cholesky,4,0.464314082
+supernodal selected inverse,PORT,final Cholesky,13,1.474922875
+supernodal selected inverse,PORT,Newton solves,64,0.297297039
+supernodal selected inverse,PORT,mode point,76,0.029538334
+supernodal selected inverse,PORT,prior determinant,13,0.000994165
+supernodal selected inverse,PORT,conditional determinant,13,0.004372499
+supernodal selected inverse,PORT,selected inverse,10,0.8282425
+supernodal selected inverse,PORT,gradient solve,10,0.04620396
+supernodal selected inverse,PORT,marginal score,10,0.879080626
+supernodal selected inverse,PORT,mode search,13,2.277248001
+supernodal selected inverse,PORT,reused-factor trial,60,0.309168458
+supernodal selected inverse,PORT,reused-factor accepted,57,9.19e-07
+supernodal selected inverse,PORT and polish,marginal value,19,3.022700543
+supernodal selected inverse,PORT and polish,Newton Cholesky,4,0.464314082
+supernodal selected inverse,PORT and polish,final Cholesky,19,2.139059251
+supernodal selected inverse,PORT and polish,Newton solves,78,0.361040123
+supernodal selected inverse,PORT and polish,mode point,96,0.037188751
+supernodal selected inverse,PORT and polish,prior determinant,19,0.001439666
+supernodal selected inverse,PORT and polish,conditional determinant,19,0.006098415
+supernodal selected inverse,PORT and polish,selected inverse,16,1.317618584
+supernodal selected inverse,PORT and polish,gradient solve,16,0.073944169
+supernodal selected inverse,PORT and polish,marginal score,16,1.398907876
+supernodal selected inverse,PORT and polish,mode search,19,3.015145709
+supernodal selected inverse,PORT and polish,reused-factor trial,74,0.380202043
+supernodal selected inverse,PORT and polish,reused-factor accepted,71,1.21e-06
+supernodal selected inverse,"PORT, polish and final Hessian",marginal value,23,3.529538543
+supernodal selected inverse,"PORT, polish and final Hessian",Newton Cholesky,4,0.464314082
+supernodal selected inverse,"PORT, polish and final Hessian",final Cholesky,23,2.581457709
+supernodal selected inverse,"PORT, polish and final Hessian",Newton solves,90,0.415760289
+supernodal selected inverse,"PORT, polish and final Hessian",mode point,112,0.043398166
+supernodal selected inverse,"PORT, polish and final Hessian",prior determinant,23,0.001746749
+supernodal selected inverse,"PORT, polish and final Hessian",conditional determinant,23,0.007252166
+supernodal selected inverse,"PORT, polish and final Hessian",selected inverse,20,1.644472084
+supernodal selected inverse,"PORT, polish and final Hessian",gradient solve,20,0.092404877
+supernodal selected inverse,"PORT, polish and final Hessian",marginal score,20,1.746037084
+supernodal selected inverse,"PORT, polish and final Hessian",mode search,23,3.5205195
+supernodal selected inverse,"PORT, polish and final Hessian",reused-factor trial,86,0.441234004
+supernodal selected inverse,"PORT, polish and final Hessian",reused-factor accepted,83,1.376e-06

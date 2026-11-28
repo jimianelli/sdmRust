@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - report.html
+      - simulated-spde.html
+      - results/simulated-spde/**/*.csv
       - results/ar1-supernodal/*.csv
       - results/bering-pollock-maps/*
       - results/bering-pollock-speed/*
@@ -33,7 +35,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - name: Collect report, benchmark tables and pollock maps
+      - name: Collect reports, benchmark tables and pollock maps
         run: |
           site="$RUNNER_TEMP/site"
           tables=results/ar1-supernodal
@@ -46,6 +48,8 @@ jobs:
           mkdir -p "$site/$fit_speed" "$site/$index"
           mkdir -p "$site/$tables" "$site/$maps" "$site/$speed" "$site/$tuned" "$site/$series" "$site/scripts"
           cp report.html "$site/index.html"
+          cp simulated-spde.html "$site/"
+          find results/simulated-spde -type f -name '*.csv' -exec cp --parents -t "$site" -- {} +
           cp "$tables"/{timings,params,checks,public-api}.csv "$site/$tables/"
           cp "$maps"/{observed.png,fitted.png,fit-summary.csv,grid-summary.csv} "$site/$maps/"
           cp "$speed"/{fits.csv,environment.txt} "$site/$speed/"

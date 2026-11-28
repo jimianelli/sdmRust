@@ -1,0 +1,2 @@
+"effects","exposure","tau","kappa","nll","kappa_search_lower","kappa_search_upper","kappa_profile_lower","kappa_profile_upper","profile_lower_at_bound","profile_upper_at_bound","profile_level","profile_nll_cutoff","upper_delta_nll","fixed_kappa_tau","fixed_kappa_delta_nll"
+40000,400,0.695510861231115,0.05,177132.968412451,0.05,100,0.05,4.97265313628636,TRUE,FALSE,0.95,1.92072941034706,1.9207339300192,0.688690200300369,0.396698386233766

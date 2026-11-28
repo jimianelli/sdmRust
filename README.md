@@ -87,6 +87,9 @@ of the spatial starting values and Tweedie density calculation. [Compare pollock
 The full tinyVAST pollock survey series covers 16,503 station-years from 1982 through 2023. The AR(1) comparison fits both age groups and retains 2020 as a latent year. [Compare full-series timings, estimates and first-year assumptions](https://jimianelli.github.io/sdmRust/#sec-pollock-ar1)
 
 * `report.qmd` and `report.html`: methods, validation, current timings and limits.
+* [Simulated SPDE with spatial random effects](https://jimianelli.github.io/sdmRust/simulated-spde.html)
+  collects archived Gaussian and Poisson simulation benchmarks from an
+  independent Rust prototype compared with TMB.
 * `browseVignettes('sdmRust')`: 26 sdmTMB companion vignettes, each with a
   functionality comparison and measured sdmTMB/sdmRust table. Core vignettes run
   the Tweedie model. Pending topics retain clearly labelled upstream reference text.

@@ -1,0 +1,13 @@
+grid_side,effects,stage,kernel,trials,median_seconds,min_seconds,max_seconds,max_absolute_factor_difference
+12,144,setup,original,1,0.000186,0.000186,0.000186,
+12,144,setup,row_runs,1,0.000186,0.000186,0.000186,
+12,144,numeric_factor,original,5,0.000020,0.000019,0.000023,0
+12,144,numeric_factor,row_runs,5,0.000024,0.000020,0.000035,0
+100,10000,setup,original,1,0.056638,0.056638,0.056638,
+100,10000,setup,row_runs,1,0.056134,0.056134,0.056134,
+100,10000,numeric_factor,original,5,0.025179,0.025080,0.025883,0
+100,10000,numeric_factor,row_runs,5,0.014943,0.014663,0.015336,0
+200,40000,setup,original,1,0.426707,0.426707,0.426707,
+200,40000,setup,row_runs,1,0.423936,0.423936,0.423936,
+200,40000,numeric_factor,original,5,0.218636,0.217835,0.221425,0
+200,40000,numeric_factor,row_runs,5,0.116108,0.115201,0.118737,0
