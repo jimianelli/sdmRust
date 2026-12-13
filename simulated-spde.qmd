@@ -2,9 +2,11 @@
 title: "Simulated SPDE with spatial random effects"
 subtitle: "Gaussian and Poisson benchmarks with Rust and TMB"
 lang: en
+lightbox: true
 format:
   html:
     toc: true
+    include-before-body: docs/catalog-nav.html
     toc-depth: 3
     embed-resources: true
     html-math-method: mathml

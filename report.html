@@ -2413,6 +2413,26 @@ window.Quarto = {
 </nav>
 </div>
 <main class="content" id="quarto-document-content">
+<style>
+html { scroll-padding-top: 3.5rem; }
+.catalog-nav {
+position: sticky; top: 0; z-index: 1020;
+background: #122c3e; padding: 0 1rem;
+}
+.catalog-nav a {
+display: inline-flex; align-items: center; gap: .45rem;
+padding: .65rem .9rem; font-weight: 600;
+color: white; background: #19545e; text-decoration: none;
+}
+.catalog-nav a:hover, .catalog-nav a:focus-visible {
+text-decoration: underline; text-underline-offset: .2em;
+outline: 2px solid #ffd3a4; outline-offset: -3px;
+}
+#quarto-margin-sidebar { top: 3.5rem; max-height: calc(100vh - 3.5rem); }
+</style>
+<nav class="catalog-nav" aria-label="Project catalog">
+  <a href="https://jimianelli.github.io/fisheries-rust/"><span aria-hidden="true">←</span> Fisheries Rust</a>
+</nav>
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
